@@ -36,6 +36,18 @@ return [
             ],
 
             'gtm_id' => env('FENIX_GTM_ID'),
+
+            // IDs de medición (ANA-02 a ANA-04). Son públicos: el sitio los deja en el
+            // dataLayer y las etiquetas del contenedor de GTM los leen de ahí, así un
+            // mismo contenedor sirve a todos los clientes. Una etiqueta sin su ID no se ejecuta.
+            'analytics' => [
+                'ga4_id' => env('FENIX_GA4_ID'),                         // G-XXXXXXXXXX
+                'google_ads_id' => env('FENIX_GOOGLE_ADS_ID'),           // solo el número, sin "AW-"
+                'google_ads_lead_label' => env('FENIX_GOOGLE_ADS_LEAD_LABEL'), // etiqueta de la conversión de lead
+                'meta_pixel_id' => env('FENIX_META_PIXEL_ID'),
+                'linkedin_partner_id' => env('FENIX_LINKEDIN_PARTNER_ID'),
+                'clarity_id' => env('FENIX_CLARITY_ID'),
+            ],
             'whatsapp' => env('FENIX_WHATSAPP'),
 
             // Aplicación de solicitudes de repuestos del cliente: la abren los botones
