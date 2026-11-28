@@ -38,6 +38,10 @@ return [
             'gtm_id' => env('FENIX_GTM_ID'),
             'whatsapp' => env('FENIX_WHATSAPP'),
 
+            // Aplicación de solicitudes de repuestos del cliente: la abren los botones
+            // "Ver solicitudes de repuestos" del home (evento app_access, ANA-05)
+            'app_url' => env('FENIX_APP_URL'),
+
             'footer' => [
                 'company' => env('FENIX_FOOTER_COMPANY'),
                 'tax_id' => env('FENIX_FOOTER_TAX_ID'),
