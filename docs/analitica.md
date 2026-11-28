@@ -1,0 +1,138 @@
+# Analítica y marketing (Fase 6)
+
+## Cómo funciona
+
+1. El backend publica los IDs de medición del cliente (`config/clients.php`, sección `analytics`) en su
+   configuración pública.
+2. El sitio deja esos IDs en el `dataLayer` (`analytics.ga4_id`, `analytics.meta_pixel_id`, ...) antes de
+   cargar GTM. Así **un mismo contenedor de GTM sirve a todos los clientes**: cada etiqueta lee su ID de una
+   variable y no se ejecuta si está vacía.
+3. GTM solo se carga cuando el usuario acepta analítica o publicidad en el banner de cookies (Fase 3), y
+   dentro de GTM cada etiqueta exige su propio consentimiento:
+
+| Etiqueta | Consentimiento |
+|---|---|
+| GA4 y Google Ads | El integrado de Google (`analytics_storage` / `ad_storage`) |
+| Meta Pixel y LinkedIn | `ad_storage` |
+| Clarity | `analytics_storage` |
+
+4. El sitio es una SPA: no recarga la página al navegar. En cada cambio de ruta actualiza el título y envía
+   su propio `page_view`. Si el usuario acepta las cookies estando en una página, se envía el `page_view` de
+   esa página.
+
+## Eventos (ANA-05)
+
+| Evento | Cuándo | Parámetros |
+|---|---|---|
+| `page_view` | Cada página vista | `page_location`, `page_title`, `page_referrer`, `page_type` (nombre de la ruta) |
+| `generate_lead` | Envío correcto del formulario (página `/gracias`, una vez por envío) | `segment`, `lead_id` |
+| `view_item` | Página de producto | `ecommerce.items[]`: `item_id` (referencia), `item_name`, `item_brand` |
+| `view_audience` | Páginas por público | `segment` |
+| `click_whatsapp` | Botón flotante de WhatsApp | `page` |
+| `click_phone` | Teléfono del pie de página | `page` |
+| `click_email` | Correo del pie de página | `page` |
+| `app_access` | Botones "Ver solicitudes de repuestos" del home | `location` (`home_principal` o `home_final`), `link_url` |
+| `scroll` | El usuario llega al 75 % de la página | `percent_scrolled` (75), `page_type` |
+
+`segment` vale `fabricante`, `distribuidor` o `taller`.
+
+**No implementados:** `add_to_cart`, `begin_checkout` y `purchase`. Los botones "Agregar" y "Comprar" de la
+página de producto todavía no tienen carrito ni pago; cuando se defina ese flujo se agregan con el mismo
+formato `ecommerce` de `view_item`.
+
+Los botones "Ver solicitudes de repuestos" abren la aplicación de solicitudes del cliente
+(`FENIX_APP_URL`) en otra pestaña. Si no está configurada, llevan al formulario de contacto y no envían
+`app_access`.
+
+## Configurar los IDs (ANA-02 a ANA-04)
+
+En el `.env` del backend (y luego `php artisan config:clear`):
+
+```
+FENIX_GTM_ID=GTM-XXXXXXX
+FENIX_GA4_ID=G-XXXXXXXXXX
+FENIX_GOOGLE_ADS_ID=123456789        # solo el número, sin "AW-"
+FENIX_GOOGLE_ADS_LEAD_LABEL=AbCdEfGhIjKlMnOp
+FENIX_META_PIXEL_ID=1234567890123456
+FENIX_LINKEDIN_PARTNER_ID=1234567
+FENIX_CLARITY_ID=abcdefghij
+FENIX_APP_URL=https://...            # aplicación de solicitudes de repuestos
+```
+
+Lo que no esté configurado simplemente no se mide.
+
+## Importar el contenedor de GTM
+
+El archivo es [`docs/gtm/contenedor-tecdoc.json`](gtm/contenedor-tecdoc.json).
+
+1. En GTM, abrir el contenedor del cliente → **Administrar → Importar contenedor**.
+2. Elegir el archivo, un **espacio de trabajo nuevo** y la opción **Combinar → Cambiar el nombre de las
+   etiquetas, activadores y variables en conflicto**.
+3. Revisar los cambios y confirmar.
+
+Contenido:
+
+- **Variables** `ID - GA4`, `ID - Google Ads`, `ID - Google Ads etiqueta lead`, `ID - Meta Pixel`,
+  `ID - LinkedIn`, `ID - Clarity` (leen `analytics.*` del dataLayer) y las variables `DLV - ...` de cada
+  parámetro.
+- **GA4** (activas, solo se ejecutan si hay un ID que empieza por `G-`): etiqueta de Google con
+  `send_page_view` en `false` y eventos `page_view`, `generate_lead`, `view_item` (con datos de comercio
+  electrónico) y una etiqueta para las interacciones (`click_whatsapp`, `click_phone`, `click_email`,
+  `app_access`, `view_audience`, `scroll`).
+- **En pausa hasta tener los IDs**: Google Ads (vinculador de conversiones y conversión de lead),
+  Meta Pixel (`PageView` y `Lead`), LinkedIn Insight Tag y Clarity. Para activarlas: configurar el ID en el
+  `.env`, abrir la etiqueta en GTM → menú ⋮ → **Reanudar**, y publicar.
+
+Si GTM rechaza el activador `Init - GA4 configurado`, se puede borrar y poner en la etiqueta
+`GA4 - Etiqueta de Google` el activador integrado **Initialization - All Pages**.
+
+## Configuración en cada herramienta
+
+### GA4
+
+1. Crear la propiedad y el flujo web; copiar el ID de medición (`G-...`) a `FENIX_GA4_ID`.
+2. En el flujo web → **Medición mejorada**:
+   - En **Vistas de página → Configuración avanzada**, desactivar **Cambios de página basados en eventos
+     del historial del navegador** (el sitio ya envía su `page_view`; si no se desactiva, se cuenta doble).
+   - Desactivar **Desplazamientos** (el sitio envía su propio `scroll` al 75 %).
+3. **Administrar → Eventos**: marcar `generate_lead` como **evento clave** (conversión). Opcionales:
+   `click_whatsapp`, `click_phone`, `app_access`.
+4. **Administrar → Definiciones personalizadas**: crear dimensiones de evento `segment`, `page_type`,
+   `location` y `page` para verlas en los informes.
+
+### Google Ads
+
+Crear una conversión de tipo "Envío de formulario de clientes potenciales" de sitio web, con configuración
+manual en GTM; copiar el **ID de conversión** (el número tras `AW-`) y la **etiqueta**. Alternativa: importar
+el evento clave `generate_lead` desde GA4 y dejar en pausa la etiqueta de conversión.
+
+### Meta Pixel
+
+Crear el píxel en el Administrador de eventos y copiar su ID. La etiqueta `Lead` se envía con el segmento
+como `content_category`.
+
+### LinkedIn
+
+En Campaign Manager → **Insight Tag**, copiar el Partner ID. Para la conversión de lead, crear una
+conversión basada en la URL que contiene `/gracias`.
+
+### Clarity
+
+Crear el proyecto y copiar su ID (`clarity.ms/tag/<ID>`).
+
+## Verificación
+
+1. En GTM, **Vista previa** con la URL del sitio y aceptar las cookies.
+2. Revisar en Tag Assistant que:
+   - antes de aceptar no se carga GTM;
+   - al navegar, cada página genera un `page_view` y se ejecuta `GA4 - page_view` (una vez, no dos);
+   - los clics de WhatsApp, teléfono, correo y "Ver solicitudes de repuestos" ejecutan
+     `GA4 - interacciones`;
+   - en un producto se ejecuta `GA4 - view_item` con los datos del producto;
+   - al enviar el formulario, en `/gracias` se ejecuta `GA4 - generate_lead`, y al recargar no se repite.
+3. En GA4 → **Administrar → DebugView**, ver los eventos con sus parámetros.
+4. Al activar las demás etiquetas: Meta Pixel Helper, LinkedIn Insight Tag (estado "activo" en Campaign
+   Manager) y el panel de Clarity con las primeras grabaciones.
+5. Rechazar las cookies y comprobar que no se envía nada.
+
+Los eventos se pueden ver también sin GTM, en la consola del navegador: `dataLayer.filter(e => e.event)`.

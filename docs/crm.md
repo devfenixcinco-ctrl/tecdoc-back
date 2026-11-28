@@ -92,5 +92,6 @@ mensaje según la página (por ejemplo, la referencia del producto). Al hacer cl
 ## Medición y consentimiento
 
 Los eventos (`generate_lead`, `view_audience`, `click_whatsapp`) solo se envían si el usuario aceptó la
-analítica en el banner de cookies; sin consentimiento no se registra nada. GTM se carga únicamente después de
-ese consentimiento (Fase 3).
+analítica o la publicidad en el banner de cookies; sin consentimiento no se registra nada. GTM se carga
+únicamente después de ese consentimiento (Fase 3). La lista completa de eventos y la configuración de GTM
+están en [analitica.md](analitica.md).
