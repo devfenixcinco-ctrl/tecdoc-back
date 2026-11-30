@@ -127,14 +127,21 @@ class SeoResolver
     private function product(string $id): PageMeta
     {
         // Mismos parámetros que ProductosViewOne.vue para aprovechar la caché del proxy
-        $article = $this->tecdoc('getArticles', [
+        $response = $this->tecdoc('getArticles', [
             'articleCountry' => $this->settings['country'],
             'searchQuery' => $id,
             'perPage' => 5,
             'page' => 1,
             'includeAll' => true,
-        ])['articles'][0] ?? null;
+        ]);
+        $article = $response['articles'][0] ?? null;
 
+        // TecDoc respondió y la referencia no existe: 404 (FUNC-05)
+        if (isset($response['articles']) && ! $article) {
+            return $this->notFound();
+        }
+
+        // Sin respuesta de TecDoc no se puede saber si existe: página sin datos, sin 404
         if (! $article) {
             return $this->page($id, $this->t('home_description'), $this->h1($id));
         }
@@ -201,11 +208,26 @@ class SeoResolver
         return $this->page($title, $this->t('thanks_description'), $this->h1($title), robots: 'noindex, nofollow');
     }
 
+    /**
+     * Página 404 (FUNC-05): misma información que muestra la app, con enlaces para
+     * seguir navegando. No se indexa, pero los enlaces sí se siguen.
+     */
     private function notFound(): PageMeta
     {
         $title = $this->t('not_found_title');
 
-        return $this->page($title, $this->t('home_description'), $this->h1($title), robots: 'noindex, follow', status: 404);
+        $links = [
+            $this->link('/', $this->t('not_found_vehicle')),
+            $this->link('/catalogo', $this->t('brands_title')),
+            $this->link('/fabricantes', $this->t('not_found_manufacturers')),
+            $this->link('/distribuidores', $this->t('not_found_distributors')),
+            $this->link('/talleres', $this->t('not_found_workshops')),
+            $this->link('/contacto', $this->t('contact_title')),
+        ];
+
+        $content = $this->h1($title).$this->p($this->t('not_found_description')).$this->list($links);
+
+        return $this->page($title, $this->t('not_found_description'), $content, robots: 'noindex, follow', status: 404);
     }
 
     private function page(string $title, string $description, string $content, bool $siteFirst = false, string $robots = 'index, follow', int $status = 200): PageMeta
