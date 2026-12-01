@@ -51,13 +51,13 @@ configurar. Termina con error si algo no cumple. `--guardar` deja el resultado e
 
 ## 2. Checklist de criterios de TecAlliance
 
-Estado al 30 de noviembre de 2026. **Local**: código de las ramas de las fases 1 a 7 en el entorno de
+Estado al 1 de diciembre de 2026. **Local**: código de las ramas de las fases 1 a 7 en el entorno de
 desarrollo. **Pruebas**: lo desplegado en `tecdoc.pruebasfenix.com` (hoy, la Fase 3).
 
 | ID | Criterio de aceptación (resumen) | Cómo se verifica | Local | Pruebas |
 |---|---|---|---|---|
 | SEC-01 | La clave no aparece en el código del navegador; las consultas pasan por el servidor. | `SecurityTest`, `qa:revisar` | Cumple | Cumple |
-| SEC-02 | Clave nueva activa y la anterior revocada; solo en variables de entorno. | `qa:revisar` (TecDoc responde) | Pendiente: TecDoc rechaza la clave actual | Pendiente |
+| SEC-02 | Clave nueva activa y la anterior revocada; solo en variables de entorno. | `qa:revisar` (TecDoc responde) | Cumple (clave nueva; confirmar que la anterior quedó revocada) | Cumple (TecDoc responde) |
 | SEC-03 | Caché y límite de solicitudes acordados. | `SecurityTest`, `qa:revisar` | Cumple (valores por acordar) | Cumple |
 | CFG-01 | Un cliente nuevo se configura sin tocar el código. | `config/clients.php`, `/api/config/{cliente}` | Cumple | Cumple |
 | SEO-01 | Las páginas se pueden leer sin JavaScript. | `qa:revisar`, código fuente | Cumple | Pendiente: el frontend se sirve como sitio estático |
@@ -85,23 +85,31 @@ desarrollo. **Pruebas**: lo desplegado en `tecdoc.pruebasfenix.com` (hoy, la Fas
 
 - **Política de cookies en móvil:** la tabla de tipos de cookies era más ancha que la pantalla y desplazaba toda
   la página. Ahora se desplaza dentro de su propio espacio.
+- **Listados en móvil:** en los repuestos de un vehículo, los filtros Grupo y Marca no se apilaban y la paginación
+  mostraba demasiados números (por ejemplo, 184 páginas); en los resultados por grupo, los nombres largos no se
+  partían. Las tres cosas desplazaban la página a lo ancho. Ahora la paginación muestra 3 números en móvil
+  (también en las búsquedas) y los filtros y nombres se ajustan a la pantalla.
+- **Título del producto:** la app juntaba todos los tipos de artículo en el título y el servidor solo el
+  principal; ahora los dos usan el principal, también en el evento `view_item`.
 - **Botón del home que llevaba a `/products`**, una dirección que no existe (corregido en la Fase 6: abre la
   aplicación de solicitudes).
 
 ## 4. Hallazgos que requieren acción
 
-1. **TecDoc rechaza la clave actual** desde el 30 de noviembre de 2026 (`status 401, Access not allowed`), en
-   local y en el servidor de pruebas: el catálogo no carga marcas, modelos ni productos. Probablemente
-   TecAlliance revocó la clave anterior; hace falta la nueva (SEC-02).
+1. **Clave de TecDoc (resuelto):** el 30 de noviembre de 2026 TecDoc empezó a rechazar la clave anterior
+   (`status 401, Access not allowed`) y el catálogo dejó de cargar. Con la clave nueva vuelve a responder en
+   local y en el servidor de pruebas (revisado el 1 de diciembre). Falta confirmar con TecAlliance que la
+   anterior quedó revocada.
 2. **CookieYes solo funciona en el dominio registrado** en su panel: en otros dominios (por ejemplo, `localhost`)
    el banner no aparece. Al cambiar de dominio hay que registrarlo en CookieYes.
 3. Cuando TecDoc no responde, la ficha de producto se muestra sin datos en lugar de un mensaje de error.
 
 ## 5. Pasos para la nueva evaluación
 
-1. Recibir la clave nueva de TecDoc y configurarla en el servidor.
+1. Confirmar con TecAlliance que la clave anterior de TecDoc quedó revocada.
 2. Desplegar las fases 4 a 7, ejecutar `php artisan migrate --force` y `php artisan config:clear`, y servir el
-   frontend a través de Laravel (activa SEO-01 y SEO-03).
+   frontend a través de Laravel (activa SEO-01 y SEO-03). Si la base de datos es nueva, llenar las marcas con
+   `GET /api/sync-manufacturers` (sin ellas, el catálogo dice que no hay marcas).
 3. Configurar los datos del cliente: HubSpot, WhatsApp, empresa, textos legales, IDs de analítica, URL de la
    aplicación; importar el contenedor de GTM.
 4. Ejecutar `php artisan qa:revisar` en el servidor hasta que no quede nada en "No cumple".
