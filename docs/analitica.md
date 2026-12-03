@@ -28,7 +28,7 @@
 | `generate_lead` | Envío correcto del formulario (página `/gracias`, una vez por envío) | `segment`, `lead_id`, `event_id`; `user_data` si el usuario aceptó la publicidad (ver Google Ads) |
 | `view_item` | Página de producto | `ecommerce.items[]`: `item_id` (referencia), `item_name`, `item_brand` |
 | `view_audience` | Páginas por público | `segment` |
-| `click_whatsapp` | Botón flotante de WhatsApp | `page` |
+| `click_whatsapp` | Botón flotante de WhatsApp y botón "Cotizar por WhatsApp" de la página de producto | `page` |
 | `click_phone` | Teléfono del pie de página | `page` |
 | `click_email` | Correo del pie de página | `page` |
 | `app_access` | Botones "Ver solicitudes de repuestos" del home | `location` (`home_principal` o `home_final`), `link_url` |
@@ -36,9 +36,11 @@
 
 `segment` vale `fabricante`, `distribuidor` o `taller`.
 
-**No implementados:** `add_to_cart`, `begin_checkout` y `purchase`. Los botones "Agregar" y "Comprar" de la
-página de producto todavía no tienen carrito ni pago; cuando se defina ese flujo se agregan con el mismo
-formato `ecommerce` de `view_item`.
+**No aplican:** `add_to_cart`, `begin_checkout` y `purchase`. El sitio es un catálogo sin venta directa (así lo
+dicen los términos y condiciones): no hay carrito ni pago. En la página de producto, en lugar de "Comprar" y
+"Agregar", el repuesto se cotiza por WhatsApp (con el nombre, la referencia y la marca ya escritos, evento
+`click_whatsapp`) o por el formulario de contacto (evento `generate_lead`). Si un cliente agrega venta en
+línea, esos eventos se implementan con el mismo formato `ecommerce` de `view_item`.
 
 Los botones "Ver solicitudes de repuestos" abren la aplicación de solicitudes del cliente
 (`FENIX_APP_URL`) en otra pestaña. Si no está configurada, llevan al formulario de contacto y no envían
