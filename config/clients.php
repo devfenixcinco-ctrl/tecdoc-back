@@ -50,6 +50,22 @@ return [
             ],
             'whatsapp' => env('FENIX_WHATSAPP'),
 
+            // Productos destacados del home (EFX-22): referencias de artículo separadas por
+            // coma. El sitio las busca en TecDoc y muestra foto, marca y nombre; si una
+            // lista queda vacía, esa sección del home no se muestra.
+            'featured' => [
+                'products' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+                    'FENIX_FEATURED_PRODUCTS',
+                    'FT10363,FT10555,FT10975,FT11954,FT01332,FT10287,FT10170,FT01340,FT04241,FT00788'
+                ))))),
+                // Marca recomendada: nombre que se muestra y sus referencias
+                'brand_name' => env('FENIX_FEATURED_BRAND', 'FAST'),
+                'brand_products' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+                    'FENIX_FEATURED_BRAND_PRODUCTS',
+                    'FT12926,FT00004,FT00001,FT13650,FT00035,FT00036,FT13652,FT00037,FT00043,FT12800,FT00073,FT00106'
+                ))))),
+            ],
+
             // Aplicación de solicitudes de repuestos del cliente: la abren los botones
             // "Ver solicitudes de repuestos" del home (evento app_access, ANA-05)
             'app_url' => env('FENIX_APP_URL'),
