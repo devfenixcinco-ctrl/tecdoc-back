@@ -40,6 +40,7 @@ class SeoResolver
             $s === ['catalogo'] => $this->brands(),
             $s === ['politica-de-privacidad'] => $this->legal('privacidad'),
             $s === ['politica-de-cookies'] => $this->legal('cookies'),
+            $s === ['terminos-y-condiciones'] => $this->legal('terminos'),
             count($s) === 1 && isset(AudiencePages::PAGES[$s[0]]) => $this->document($this->audiences->find($this->client, $s[0])),
             $s === ['contacto'] => $this->contact(),
             $s === ['gracias'] => $this->thanks(),

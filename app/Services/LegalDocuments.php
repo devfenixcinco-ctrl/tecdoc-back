@@ -8,7 +8,7 @@ namespace App\Services;
  */
 class LegalDocuments
 {
-    public const POLICIES = ['privacidad', 'cookies'];
+    public const POLICIES = ['privacidad', 'cookies', 'terminos'];
 
     public function __construct(private ClientContent $content)
     {
