@@ -528,7 +528,7 @@
           {
             "type": "TEMPLATE",
             "key": "html",
-            "value": "<script>\n(function () {\n  var id = '{{ID - Meta Pixel}}';\n  if (!id) return;\n  if (!window.fbq) {\n    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?\n    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;\n    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;\n    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,\n    document,'script','https://connect.facebook.net/en_US/fbevents.js');\n    fbq('init', id);\n  }\n  fbq('track', 'Lead', { content_category: '{{DLV - segment}}' });\n})();\n</script>\n"
+            "value": "<script>\n(function () {\n  var id = '{{ID - Meta Pixel}}';\n  if (!id) return;\n  if (!window.fbq) {\n    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?\n    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;\n    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;\n    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,\n    document,'script','https://connect.facebook.net/en_US/fbevents.js');\n    fbq('init', id);\n  }\n  // Mismo eventID que el Lead de la API de Conversiones: Meta lo cuenta una sola vez\n  fbq('track', 'Lead', { content_category: '{{DLV - segment}}' }, { eventID: '{{DLV - event_id}}' });\n})();\n</script>\n"
           },
           {
             "type": "BOOLEAN",
@@ -1390,6 +1390,29 @@
             "type": "TEMPLATE",
             "key": "phone_number",
             "value": "{{DLV - user_data.sha256_phone_number}}"
+          }
+        ],
+        "formatValue": {}
+      },
+      {
+        "variableId": "22",
+        "name": "DLV - event_id",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "event_id"
           }
         ],
         "formatValue": {}

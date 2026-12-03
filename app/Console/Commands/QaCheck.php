@@ -170,10 +170,13 @@ class QaCheck extends Command
     private function checkApi(array $settings): void
     {
         $config = $this->get("{$this->api}/config/{$this->client}");
-        $key = $settings['tecdoc']['api_key'] ?? null;
-        $leaks = $config && (array_key_exists('tecdoc', (array) $config->json()) || ($key && str_contains($config->body(), $key)));
+        $secrets = array_filter([$settings['tecdoc']['api_key'] ?? null, $settings['meta_capi']['access_token'] ?? null]);
+        $leaks = $config && (
+            array_intersect(['tecdoc', 'meta_capi'], array_keys((array) $config->json())) !== []
+            || collect($secrets)->contains(fn ($secret) => str_contains($config->body(), $secret))
+        );
 
-        $this->add('Configuración', 'Configuración pública sin credenciales (CFG-01)', $config?->successful() && ! $leaks ? self::OK : self::FAIL, $this->status($config).($leaks ? ', expone datos de TecDoc' : ''));
+        $this->add('Configuración', 'Configuración pública sin credenciales (CFG-01)', $config?->successful() && ! $leaks ? self::OK : self::FAIL, $this->status($config).($leaks ? ', expone credenciales' : ''));
 
         $denied = $this->post("{$this->api}/tecdoc/{$this->client}", ['metodoNoPermitido' => []]);
         $limit = $denied?->header('X-RateLimit-Limit');

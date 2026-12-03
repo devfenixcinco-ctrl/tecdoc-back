@@ -6,6 +6,12 @@ use Illuminate\Support\Arr;
 
 class ClientRegistry
 {
+    /**
+     * Partes de la configuración que nunca llegan al navegador: credenciales de
+     * TecDoc, token de la API de Conversiones de Meta y dominios.
+     */
+    public const PRIVATE_KEYS = ['tecdoc', 'meta_capi', 'domains'];
+
     public function has(string $client): bool
     {
         return is_array(config("clients.clients.$client"));
@@ -43,6 +49,6 @@ class ClientRegistry
      */
     public function publicConfig(string $client): array
     {
-        return ['id' => $client] + Arr::except($this->get($client), ['tecdoc', 'domains']);
+        return ['id' => $client] + Arr::except($this->get($client), self::PRIVATE_KEYS);
     }
 }

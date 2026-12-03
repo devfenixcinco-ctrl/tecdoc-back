@@ -25,7 +25,7 @@
 | Evento | Cuándo | Parámetros |
 |---|---|---|
 | `page_view` | Cada página vista | `page_location`, `page_title`, `page_referrer`, `page_type` (nombre de la ruta) |
-| `generate_lead` | Envío correcto del formulario (página `/gracias`, una vez por envío) | `segment`, `lead_id`; `user_data` si el usuario aceptó la publicidad (ver Google Ads) |
+| `generate_lead` | Envío correcto del formulario (página `/gracias`, una vez por envío) | `segment`, `lead_id`, `event_id`; `user_data` si el usuario aceptó la publicidad (ver Google Ads) |
 | `view_item` | Página de producto | `ecommerce.items[]`: `item_id` (referencia), `item_name`, `item_brand` |
 | `view_audience` | Páginas por público | `segment` |
 | `click_whatsapp` | Botón flotante de WhatsApp | `page` |
@@ -54,6 +54,7 @@ FENIX_GA4_ID=G-XXXXXXXXXX
 FENIX_GOOGLE_ADS_ID=123456789        # solo el número, sin "AW-"
 FENIX_GOOGLE_ADS_LEAD_LABEL=AbCdEfGhIjKlMnOp
 FENIX_META_PIXEL_ID=1234567890123456
+FENIX_META_CAPI_TOKEN=EAAB...          # API de Conversiones (secreto)
 FENIX_LINKEDIN_PARTNER_ID=1234567
 FENIX_CLARITY_ID=abcdefghij
 FENIX_APP_URL=https://...            # aplicación de solicitudes de repuestos
@@ -124,10 +125,31 @@ Si GTM no reconoce la opción al importar, se configura a mano: en la etiqueta �
 proporcionados por el usuario de su sitio web** → `Datos de usuario - lead` (configuración manual, con las
 variables `DLV - user_data.sha256_email_address` y `DLV - user_data.sha256_phone_number`).
 
-### Meta Pixel
+### Meta Pixel y API de Conversiones (ANA-02)
 
 Crear el píxel en el Administrador de eventos y copiar su ID. La etiqueta `Lead` se envía con el segmento
 como `content_category`.
+
+El backend envía además el mismo `Lead` desde el servidor con la **API de Conversiones**, así el evento llega
+aunque el navegador bloquee el Pixel:
+
+- Solo se envía si el usuario aceptó la publicidad en el banner (`ad_storage`) y el cliente tiene configurados
+  `FENIX_META_PIXEL_ID` y `FENIX_META_CAPI_TOKEN`. Sin token no se envía nada.
+- El Pixel y el servidor usan el mismo identificador (`event_id` = `lead-{id}`), por eso Meta lo cuenta una
+  sola vez. La etiqueta `Meta Pixel - Lead` lo pasa como `eventID`.
+- Datos del usuario: correo, teléfono (E.164 sin `+`), nombre y país **cifrados con SHA-256**; IP y navegador
+  del envío; y las cookies del Pixel `_fbp` y `_fbc` (si la visita llegó desde un anuncio con `fbclid` y el
+  Pixel aún no creó `_fbc`, se arma a partir de la página de entrada).
+- Se envía después de responder al formulario; si Meta falla, el lead no se ve afectado y el error queda en
+  el log de Laravel.
+
+Configuración:
+
+1. Administrador de eventos → el píxel → **Configuración → API de Conversiones → Generar token de acceso**.
+2. En el `.env` del backend: `FENIX_META_CAPI_TOKEN=<token>` (es secreto: nunca se expone en
+   `/api/config`). Para probar, copiar el código de **Probar eventos** en `FENIX_META_TEST_EVENT_CODE` y
+   borrarlo al terminar.
+3. `php artisan config:clear`.
 
 ### LinkedIn
 
@@ -148,11 +170,15 @@ Crear el proyecto y copiar su ID (`clarity.ms/tag/<ID>`).
      `GA4 - interacciones`;
    - en un producto se ejecuta `GA4 - view_item` con los datos del producto;
    - al enviar el formulario, en `/gracias` se ejecuta `GA4 - generate_lead`, y al recargar no se repite;
+   - con la publicidad aceptada, `Meta Pixel - Lead` lleva el `eventID` `lead-{id}`;
    - con la publicidad aceptada, `Google Ads - Conversión lead` muestra en **Variables** los datos de usuario
      cifrados (64 caracteres hexadecimales) y, con la publicidad rechazada, `user_data` no aparece.
 3. En GA4 → **Administrar → DebugView**, ver los eventos con sus parámetros.
-4. Al activar las demás etiquetas: Meta Pixel Helper, LinkedIn Insight Tag (estado "activo" en Campaign
+4. API de Conversiones: con `FENIX_META_TEST_EVENT_CODE` configurado, enviar el formulario con la publicidad
+   aceptada y ver en **Probar eventos** el `Lead` del navegador y el del servidor marcados como
+   **deduplicados**. Con la publicidad rechazada no debe aparecer el del servidor.
+5. Al activar las demás etiquetas: Meta Pixel Helper, LinkedIn Insight Tag (estado "activo" en Campaign
    Manager) y el panel de Clarity con las primeras grabaciones.
-5. Rechazar las cookies y comprobar que no se envía nada.
+6. Rechazar las cookies y comprobar que no se envía nada.
 
 Los eventos se pueden ver también sin GTM, en la consola del navegador: `dataLayer.filter(e => e.event)`.

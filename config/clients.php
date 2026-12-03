@@ -12,8 +12,8 @@ return [
     | una entrada con sus variables; no hay que modificar la integración con
     | TecDoc.
     |
-    | Todo lo que está dentro de "tecdoc" es secreto y nunca se envía al
-    | navegador. El resto se expone en GET /api/config/{client}.
+    | Todo lo que está dentro de "tecdoc" y "meta_capi" es secreto y nunca se
+    | envía al navegador. El resto se expone en GET /api/config/{client}.
     |
     */
 
@@ -47,6 +47,15 @@ return [
                 'meta_pixel_id' => env('FENIX_META_PIXEL_ID'),
                 'linkedin_partner_id' => env('FENIX_LINKEDIN_PARTNER_ID'),
                 'clarity_id' => env('FENIX_CLARITY_ID'),
+            ],
+
+            // API de Conversiones de Meta (ANA-02): el backend envía el Lead además del
+            // Pixel, con el mismo event_id. El token es secreto y nunca se envía al navegador.
+            'meta_capi' => [
+                'access_token' => env('FENIX_META_CAPI_TOKEN'),
+                // Código de "Probar eventos" del Administrador de eventos (solo en pruebas)
+                'test_event_code' => env('FENIX_META_TEST_EVENT_CODE'),
+                'graph_version' => env('META_GRAPH_VERSION') ?: 'v24.0',
             ],
             'whatsapp' => env('FENIX_WHATSAPP'),
 

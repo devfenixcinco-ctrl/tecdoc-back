@@ -45,6 +45,16 @@ class SecurityTest extends TestCase
             ->assertDontSee(self::KEY);
     }
 
+    public function test_la_configuracion_publica_no_expone_el_token_de_meta(): void
+    {
+        config(['clients.clients.fenix.meta_capi.access_token' => 'token-meta-secreto']);
+
+        $this->getJson('/api/config/fenix')
+            ->assertOk()
+            ->assertJsonMissingPath('meta_capi')
+            ->assertDontSee('token-meta-secreto');
+    }
+
     public function test_el_html_del_sitio_no_expone_la_clave(): void
     {
         $this->get('/')->assertOk()->assertDontSee(self::KEY);

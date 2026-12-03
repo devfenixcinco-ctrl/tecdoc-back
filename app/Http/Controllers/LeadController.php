@@ -3,20 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lead;
-use App\Services\ConsentRecorder;
 use App\Services\ClientRegistry;
+use App\Services\ConsentRecorder;
 use App\Services\HubSpotForms;
+use App\Services\MetaConversions;
 use App\Services\UserDataHasher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+
+use function Illuminate\Support\defer;
 
 class LeadController extends Controller
 {
     /**
      * Formulario de contacto (CRM-01): registra el consentimiento (LGPD-03), guarda el
      * lead y lo envía a HubSpot. Si HubSpot falla, el lead queda guardado para
-     * reenviarlo con `php artisan leads:reenviar`.
+     * reenviarlo con `php artisan leads:reenviar`. Si el usuario aceptó la publicidad,
+     * el Lead también se envía a la API de Conversiones de Meta (ANA-02).
      */
     public function store(
         Request $request,
@@ -25,6 +29,7 @@ class LeadController extends Controller
         HubSpotForms $hubspot,
         ClientRegistry $clients,
         UserDataHasher $hasher,
+        MetaConversions $meta,
     ) {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -42,6 +47,10 @@ class LeadController extends Controller
             'page_name' => ['nullable', 'string', 'max:200'],
             // Campo oculto contra bots: una persona nunca lo llena
             'website' => ['prohibited'],
+            // Consentimiento de publicidad del banner y cookies del Pixel de Meta (ANA-02)
+            'ad_consent' => ['nullable', 'boolean'],
+            'fbp' => ['nullable', 'string', 'max:255'],
+            'fbc' => ['nullable', 'string', 'max:255'],
         ]);
 
         $lead = DB::transaction(function () use ($request, $client, $consents, $data) {
@@ -51,7 +60,7 @@ class LeadController extends Controller
                 return null;
             }
 
-            $lead = Lead::create(collect($data)->except(['accepted', 'consent_text'])->all() + [
+            $lead = Lead::create(collect($data)->except(['accepted', 'consent_text', 'ad_consent', 'fbp', 'fbc'])->all() + [
                 'client' => $client,
                 'consent_id' => $consent->id,
             ]);
@@ -68,11 +77,25 @@ class LeadController extends Controller
 
         $hubspot->send($lead, $data['consent_text'] ?? null);
 
+        // Se envía después de responder, para que el usuario no espere a Meta
+        if (($data['ad_consent'] ?? false) && $meta->isConfigured($client)) {
+            $browser = [
+                'ip' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'fbp' => $data['fbp'] ?? null,
+                'fbc' => $data['fbc'] ?? null,
+            ];
+
+            defer(fn () => $meta->sendLead($lead, $browser));
+        }
+
         return response()->json([
             'id' => $lead->id,
             'segment' => $lead->segment,
             'consent_accepted_at' => $lead->consent->accepted_at->toIso8601String(),
             'crm_status' => $lead->crm_status,
+            // Mismo identificador en el Pixel y en la API de Conversiones: Meta cuenta el Lead una vez
+            'event_id' => MetaConversions::eventId($lead),
             // Correo y teléfono normalizados y cifrados con SHA-256 para las conversiones
             // mejoradas de Google Ads (ANA-03). El navegador los pasa a GTM con el evento
             // generate_lead solo si el usuario aceptó la publicidad.

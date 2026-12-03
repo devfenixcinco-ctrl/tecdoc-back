@@ -7,14 +7,15 @@ Cómo se comprueba cada criterio de TecAlliance, el estado actual y qué falta p
 ### Pruebas automáticas del backend
 
 ```bash
-php -d extension=pdo_sqlite vendor/phpunit/phpunit/phpunit
+php -d extension=pdo_sqlite -d extension=sqlite3 vendor/phpunit/phpunit/phpunit
 ```
 
 | Archivo | Qué comprueba |
 |---|---|
-| `tests/Feature/SecurityTest.php` | La clave de TecDoc no aparece en la configuración pública ni en el HTML; el proxy rechaza métodos no permitidos, tiene límite de solicitudes, usa la clave y el provider del servidor y no reenvía los errores de TecDoc (SEC-01 a SEC-03). |
+| `tests/Feature/SecurityTest.php` | La clave de TecDoc y el token de la API de Conversiones de Meta no aparecen en la configuración pública; la clave tampoco en el HTML; el proxy rechaza métodos no permitidos, tiene límite de solicitudes, usa la clave y el provider del servidor y no reenvía los errores de TecDoc (SEC-01 a SEC-03). |
 | `tests/Feature/NotFoundTest.php` | Una ruta inexistente o un producto que no existe responde 404 con enlaces útiles; un producto existente responde con sus metadatos (FUNC-05, SEO-03). |
-| `tests/Feature/LeadTest.php` | Formulario: consentimiento, validaciones, robots, envío a HubSpot y reenvío (CRM-01, LGPD-03). |
+| `tests/Feature/LeadTest.php` | Formulario: consentimiento, validaciones, robots, envío a HubSpot y reenvío (CRM-01, LGPD-03); datos cifrados para las conversiones mejoradas (ANA-03); envío a la API de Conversiones de Meta solo con consentimiento de publicidad y token (ANA-02). |
+| `tests/Unit/UserDataHasherTest.php` | Normalización del correo y del teléfono (E.164 con el indicativo del país) antes de cifrarlos para Google y Meta (ANA-02, ANA-03). |
 | `tests/Feature/QaCheckTest.php` | El comando `qa:revisar` aprueba un despliegue correcto y detecta una clave expuesta. |
 
 ### Revisión de un despliegue
@@ -75,8 +76,8 @@ desarrollo. **Pruebas**: lo desplegado en `tecdoc.pruebasfenix.com` (hoy, la Fas
 | FUNC-04 | Pie de página con datos de la empresa y políticas. | Navegador | Cumple (faltan los datos) | Pendiente |
 | FUNC-05 | Ruta inexistente muestra la 404 con navegación útil. | `NotFoundTest`, `qa:revisar`, navegador | Cumple | Pendiente: desplegar Fase 7 |
 | ANA-01 | GA4 registra cada ruta, no solo la primera carga. | Vista previa de GTM, DebugView | Cumple (falta importar el contenedor y el ID de GA4) | Pendiente |
-| ANA-02 | Meta se activa desde GTM y respeta el consentimiento. | Vista previa de GTM | Preparado (en pausa hasta tener el ID) | Pendiente |
-| ANA-03 | Conversión de Google Ads. | Vista previa de GTM | Preparado (en pausa hasta tener el ID) | Pendiente |
+| ANA-02 | Meta Pixel y API de Conversiones se activan por configuración, respetan el consentimiento y no duplican el Lead. | Vista previa de GTM, Probar eventos de Meta, `LeadTest` | Preparado (en pausa hasta tener el ID del Pixel y el token) | Pendiente |
+| ANA-03 | Conversión de Google Ads con conversiones mejoradas. | Vista previa de GTM, `LeadTest` | Preparado (en pausa hasta tener el ID y la etiqueta) | Pendiente |
 | ANA-04 | LinkedIn y Clarity desde GTM con consentimiento. | Vista previa de GTM | Preparado (en pausa hasta tener los IDs) | Pendiente |
 | ANA-05 | Cada evento documentado y verificado en DebugView. | `docs/analitica.md`, DebugView | Cumple (eventos probados en el `dataLayer`) | Pendiente |
 | QA-01 | Checklist completo y evidencias disponibles. | Este documento | En curso | Pendiente |
