@@ -459,6 +459,16 @@
             "type": "TEMPLATE",
             "key": "orderId",
             "value": "{{DLV - lead_id}}"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "enableEnhancedConversion",
+            "value": "true"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "cssProvidedEnhancedConversionValue",
+            "value": "{{Datos de usuario - lead}}"
           }
         ],
         "firingTriggerId": [
@@ -1311,6 +1321,75 @@
             "type": "TEMPLATE",
             "key": "name",
             "value": "percent_scrolled"
+          }
+        ],
+        "formatValue": {}
+      },
+      {
+        "variableId": "19",
+        "name": "DLV - user_data.sha256_email_address",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "user_data.sha256_email_address"
+          }
+        ],
+        "formatValue": {}
+      },
+      {
+        "variableId": "20",
+        "name": "DLV - user_data.sha256_phone_number",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "user_data.sha256_phone_number"
+          }
+        ],
+        "formatValue": {}
+      },
+      {
+        "variableId": "21",
+        "name": "Datos de usuario - lead",
+        "type": "awec",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "mode",
+            "value": "MANUAL"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "email",
+            "value": "{{DLV - user_data.sha256_email_address}}"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "phone_number",
+            "value": "{{DLV - user_data.sha256_phone_number}}"
           }
         ],
         "formatValue": {}

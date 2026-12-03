@@ -25,7 +25,7 @@
 | Evento | Cuándo | Parámetros |
 |---|---|---|
 | `page_view` | Cada página vista | `page_location`, `page_title`, `page_referrer`, `page_type` (nombre de la ruta) |
-| `generate_lead` | Envío correcto del formulario (página `/gracias`, una vez por envío) | `segment`, `lead_id` |
+| `generate_lead` | Envío correcto del formulario (página `/gracias`, una vez por envío) | `segment`, `lead_id`; `user_data` si el usuario aceptó la publicidad (ver Google Ads) |
 | `view_item` | Página de producto | `ecommerce.items[]`: `item_id` (referencia), `item_name`, `item_brand` |
 | `view_audience` | Páginas por público | `segment` |
 | `click_whatsapp` | Botón flotante de WhatsApp | `page` |
@@ -73,8 +73,9 @@ El archivo es [`docs/gtm/contenedor-tecdoc.json`](gtm/contenedor-tecdoc.json).
 Contenido:
 
 - **Variables** `ID - GA4`, `ID - Google Ads`, `ID - Google Ads etiqueta lead`, `ID - Meta Pixel`,
-  `ID - LinkedIn`, `ID - Clarity` (leen `analytics.*` del dataLayer) y las variables `DLV - ...` de cada
-  parámetro.
+  `ID - LinkedIn`, `ID - Clarity` (leen `analytics.*` del dataLayer), las variables `DLV - ...` de cada
+  parámetro y `Datos de usuario - lead` (datos proporcionados por el usuario para las conversiones
+  mejoradas).
 - **GA4** (activas, solo se ejecutan si hay un ID que empieza por `G-`): etiqueta de Google con
   `send_page_view` en `false` y eventos `page_view`, `generate_lead`, `view_item` (con datos de comercio
   electrónico) y una etiqueta para las interacciones (`click_whatsapp`, `click_phone`, `click_email`,
@@ -106,6 +107,23 @@ Crear una conversión de tipo "Envío de formulario de clientes potenciales" de 
 manual en GTM; copiar el **ID de conversión** (el número tras `AW-`) y la **etiqueta**. Alternativa: importar
 el evento clave `generate_lead` desde GA4 y dejar en pausa la etiqueta de conversión.
 
+**Conversiones mejoradas (ANA-03).** La etiqueta `Google Ads - Conversión lead` ya las tiene activadas con la
+variable `Datos de usuario - lead`:
+
+- Al enviar el formulario, el backend devuelve el correo y el teléfono **normalizados y cifrados con SHA-256**
+  (`sha256_email_address` y `sha256_phone_number`). El correo va en minúsculas y sin espacios (en Gmail, sin
+  puntos en la parte local) y el teléfono en formato E.164, con el indicativo del país del cliente si se
+  escribió sin él (`3001234567` → `+573001234567`). El dato en claro nunca llega a GTM ni a Google.
+- La página `/gracias` los pone en `user_data` del evento `generate_lead` solo si el usuario concedió
+  `ad_user_data` en el banner, y los borra de la sesión y del dataLayer después de enviarlo.
+- En Google Ads → **Objetivos → Configuración → Conversiones mejoradas**, activar las conversiones mejoradas
+  para clientes potenciales / web, elegir **Google Tag Manager** como método y aceptar los términos de datos
+  del cliente. Sin ese paso Google ignora los datos.
+
+Si GTM no reconoce la opción al importar, se configura a mano: en la etiqueta → **Incluir datos
+proporcionados por el usuario de su sitio web** → `Datos de usuario - lead` (configuración manual, con las
+variables `DLV - user_data.sha256_email_address` y `DLV - user_data.sha256_phone_number`).
+
 ### Meta Pixel
 
 Crear el píxel en el Administrador de eventos y copiar su ID. La etiqueta `Lead` se envía con el segmento
@@ -129,7 +147,9 @@ Crear el proyecto y copiar su ID (`clarity.ms/tag/<ID>`).
    - los clics de WhatsApp, teléfono, correo y "Ver solicitudes de repuestos" ejecutan
      `GA4 - interacciones`;
    - en un producto se ejecuta `GA4 - view_item` con los datos del producto;
-   - al enviar el formulario, en `/gracias` se ejecuta `GA4 - generate_lead`, y al recargar no se repite.
+   - al enviar el formulario, en `/gracias` se ejecuta `GA4 - generate_lead`, y al recargar no se repite;
+   - con la publicidad aceptada, `Google Ads - Conversión lead` muestra en **Variables** los datos de usuario
+     cifrados (64 caracteres hexadecimales) y, con la publicidad rechazada, `user_data` no aparece.
 3. En GA4 → **Administrar → DebugView**, ver los eventos con sus parámetros.
 4. Al activar las demás etiquetas: Meta Pixel Helper, LinkedIn Insight Tag (estado "activo" en Campaign
    Manager) y el panel de Clarity con las primeras grabaciones.

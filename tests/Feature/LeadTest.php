@@ -137,6 +137,16 @@ class LeadTest extends TestCase
         $this->assertStringContainsString('FIELD_NOT_IN_FORM_DEFINITION', Lead::first()->crm_error);
     }
 
+    public function test_devuelve_los_datos_cifrados_para_las_conversiones_mejoradas(): void
+    {
+        $this->postJson('/api/leads/fenix', $this->payload(['email' => ' Ana@Example.com', 'phone' => '300 123 4567']))
+            ->assertCreated()
+            ->assertJsonPath('user_data.sha256_email_address', hash('sha256', 'ana@example.com'))
+            ->assertJsonPath('user_data.sha256_phone_number', hash('sha256', '+573001234567'))
+            // El dato en claro no vuelve al navegador
+            ->assertDontSee('300 123 4567');
+    }
+
     public function test_cliente_inexistente(): void
     {
         $this->postJson('/api/leads/otro', $this->payload())->assertNotFound();

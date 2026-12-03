@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Lead;
 use App\Services\ConsentRecorder;
+use App\Services\ClientRegistry;
 use App\Services\HubSpotForms;
+use App\Services\UserDataHasher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -16,8 +18,14 @@ class LeadController extends Controller
      * lead y lo envía a HubSpot. Si HubSpot falla, el lead queda guardado para
      * reenviarlo con `php artisan leads:reenviar`.
      */
-    public function store(Request $request, string $client, ConsentRecorder $consents, HubSpotForms $hubspot)
-    {
+    public function store(
+        Request $request,
+        string $client,
+        ConsentRecorder $consents,
+        HubSpotForms $hubspot,
+        ClientRegistry $clients,
+        UserDataHasher $hasher,
+    ) {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'company' => ['nullable', 'string', 'max:150'],
@@ -65,6 +73,10 @@ class LeadController extends Controller
             'segment' => $lead->segment,
             'consent_accepted_at' => $lead->consent->accepted_at->toIso8601String(),
             'crm_status' => $lead->crm_status,
+            // Correo y teléfono normalizados y cifrados con SHA-256 para las conversiones
+            // mejoradas de Google Ads (ANA-03). El navegador los pasa a GTM con el evento
+            // generate_lead solo si el usuario aceptó la publicidad.
+            'user_data' => $hasher->forGoogle($lead->email, $lead->phone, $clients->get($client)['country']) ?: null,
         ], 201);
     }
 }
