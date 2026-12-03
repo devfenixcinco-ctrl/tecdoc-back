@@ -14,9 +14,8 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-Route::get('/sync-manufacturers', function () {
-    return app()->call([app(ManufacturersController::class), 'syncManufacturers']);
-})->middleware('throttle:tecdoc');
+// La sincronización de marcas con TecDoc ya no es una ruta pública: se ejecuta con
+// `php artisan fabricantes:sincronizar` para que nadie gaste la cuota de la cuenta.
 
 Route::get('/manufacturers/{type?}', function ($type = null) {
     return app(ManufacturersController::class)->getManufacturers($type);
