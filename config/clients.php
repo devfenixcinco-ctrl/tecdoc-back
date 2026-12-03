@@ -124,8 +124,8 @@ return [
 
             // Contacto del delegado de protección de datos para las políticas
             'legal' => [
-                'dpo_name' => env('FENIX_DPO_NAME'),
-                'dpo_email' => env('FENIX_DPO_EMAIL'),
+                'dpo_name' => env('FENIX_DPO_NAME') ?: 'Marlon Andrés Vargas Mendoza',
+                'dpo_email' => env('FENIX_DPO_EMAIL') ?: 'liderdesarrollo@fenixpuntonet.com',
             ],
 
             // Banner de cookies (CMP): cookieyes, cookiebot o usercentrics, con el
