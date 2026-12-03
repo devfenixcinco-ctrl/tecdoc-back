@@ -107,7 +107,7 @@ return [
             // Favicon e imagen social por defecto (URL absoluta o ruta del sitio)
             'seo' => [
                 'favicon' => env('FENIX_FAVICON') ?: '/app/images/fenix.png',
-                'og_image' => env('FENIX_OG_IMAGE') ?: '/app/images/fenix.png',
+                'og_image' => env('FENIX_OG_IMAGE') ?: '/app/images/og-fenix.jpg',
             ],
 
             // Contacto del delegado de protección de datos para las políticas
