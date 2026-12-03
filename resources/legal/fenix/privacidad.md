@@ -4,7 +4,7 @@
 
 ## 1. Responsable del tratamiento
 
-**Fénixpuntonet**, identificada con NIT {tax_id}, con domicilio en {address}, es la responsable del tratamiento de los datos personales recogidos a través de {site}.
+**{company}**, identificada con NIT {tax_id}, con domicilio en {address}, es la responsable del tratamiento de los datos personales recogidos a través de {site}.
 
 - Correo electrónico: {email}
 - Teléfono: {phone}

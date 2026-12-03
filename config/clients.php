@@ -79,12 +79,13 @@ return [
             // "Ver solicitudes de repuestos" del home (evento app_access, ANA-05)
             'app_url' => env('FENIX_APP_URL'),
 
+            // Datos de la empresa (RUT): pie de página y políticas. El .env puede cambiarlos
             'footer' => [
-                'company' => env('FENIX_FOOTER_COMPANY'),
-                'tax_id' => env('FENIX_FOOTER_TAX_ID'),
-                'address' => env('FENIX_FOOTER_ADDRESS'),
-                'phone' => env('FENIX_FOOTER_PHONE'),
-                'email' => env('FENIX_FOOTER_EMAIL'),
+                'company' => env('FENIX_FOOTER_COMPANY') ?: 'FENIXPUNTONET S.A.S.',
+                'tax_id' => env('FENIX_FOOTER_TAX_ID') ?: '900.593.475-3',
+                'address' => env('FENIX_FOOTER_ADDRESS') ?: 'Calle 32E # 75C-37, piso 2, Medellín, Antioquia',
+                'phone' => env('FENIX_FOOTER_PHONE') ?: '+57 322 6696231',
+                'email' => env('FENIX_FOOTER_EMAIL') ?: 'liderdesarrollo@fenixpuntonet.com',
                 'facebook' => env('FENIX_FOOTER_FACEBOOK'),
                 'instagram' => env('FENIX_FOOTER_INSTAGRAM'),
             ],
