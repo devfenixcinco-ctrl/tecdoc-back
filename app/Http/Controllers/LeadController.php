@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Lead;
 use App\Services\ClientRegistry;
 use App\Services\ConsentRecorder;
-use App\Services\HubSpotForms;
 use App\Services\MetaConversions;
 use App\Services\UserDataHasher;
 use Illuminate\Http\Request;
@@ -17,16 +16,14 @@ use function Illuminate\Support\defer;
 class LeadController extends Controller
 {
     /**
-     * Formulario de contacto (CRM-01): registra el consentimiento (LGPD-03), guarda el
-     * lead y lo envía a HubSpot. Si HubSpot falla, el lead queda guardado para
-     * reenviarlo con `php artisan leads:reenviar`. Si el usuario aceptó la publicidad,
-     * el Lead también se envía a la API de Conversiones de Meta (ANA-02).
+     * Formulario de contacto (CRM-01): registra el consentimiento (LGPD-03) y guarda el
+     * lead con los repuestos del carrito. Si el usuario aceptó la publicidad, el Lead
+     * también se envía a la API de Conversiones de Meta (ANA-02).
      */
     public function store(
         Request $request,
         string $client,
         ConsentRecorder $consents,
-        HubSpotForms $hubspot,
         ClientRegistry $clients,
         UserDataHasher $hasher,
         MetaConversions $meta,
@@ -38,7 +35,6 @@ class LeadController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
             'accepted' => ['accepted'],
-            'consent_text' => ['nullable', 'string', 'max:1000'],
             'utm_source' => ['nullable', 'string', 'max:150'],
             'utm_medium' => ['nullable', 'string', 'max:150'],
             'utm_campaign' => ['nullable', 'string', 'max:150'],
@@ -66,7 +62,7 @@ class LeadController extends Controller
                 return null;
             }
 
-            $lead = Lead::create(collect($data)->except(['accepted', 'consent_text', 'ad_consent', 'fbp', 'fbc', 'items'])->all() + [
+            $lead = Lead::create(collect($data)->except(['accepted', 'ad_consent', 'fbp', 'fbc', 'items'])->all() + [
                 'items' => empty($data['items']) ? null : collect($data['items'])
                     ->map(fn ($item) => [
                         'ref' => $item['ref'],
@@ -88,8 +84,6 @@ class LeadController extends Controller
             return response()->json(['error' => 'Cliente no encontrado'], 404);
         }
 
-        $hubspot->send($lead, $data['consent_text'] ?? null);
-
         // Se envía después de responder, para que el usuario no espere a Meta
         if (($data['ad_consent'] ?? false) && $meta->isConfigured($client)) {
             $browser = [
@@ -106,7 +100,6 @@ class LeadController extends Controller
             'id' => $lead->id,
             'segment' => $lead->segment,
             'consent_accepted_at' => $lead->consent->accepted_at->toIso8601String(),
-            'crm_status' => $lead->crm_status,
             // Mismo identificador en el Pixel y en la API de Conversiones: Meta cuenta el Lead una vez
             'event_id' => MetaConversions::eventId($lead),
             // Correo y teléfono normalizados y cifrados con SHA-256 para las conversiones

@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Envíos del formulario de contacto (CRM-01). Se guardan antes de mandarlos a
-     * HubSpot para no perderlos si HubSpot falla o aún no está configurado.
+     * Envíos del formulario de contacto (CRM-01). Las columnas crm_* se quitaron
+     * después (2026_12_03_130000), cuando se dejó de enviar los leads a HubSpot.
      */
     public function up(): void
     {

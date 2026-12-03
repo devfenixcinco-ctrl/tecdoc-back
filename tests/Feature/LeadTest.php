@@ -13,16 +13,6 @@ class LeadTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const HUBSPOT_URL = 'https://api.hsforms.com/submissions/v3/integration/submit/123/form-abc';
-
-    private function configureHubSpot(): void
-    {
-        config([
-            'clients.clients.fenix.hubspot.portal_id' => '123',
-            'clients.clients.fenix.hubspot.form_id' => 'form-abc',
-        ]);
-    }
-
     private function payload(array $overrides = []): array
     {
         return array_merge([
@@ -32,7 +22,6 @@ class LeadTest extends TestCase
             'email' => 'ana@example.com',
             'phone' => '3001234567',
             'accepted' => true,
-            'consent_text' => 'Autorizo el tratamiento de mis datos',
             'utm_source' => 'google',
             'utm_medium' => 'cpc',
             'utm_campaign' => 'talleres-2026',
@@ -42,49 +31,24 @@ class LeadTest extends TestCase
         ], $overrides);
     }
 
-    public function test_guarda_el_lead_con_su_consentimiento_y_lo_envia_a_hubspot(): void
+    public function test_guarda_el_lead_con_su_consentimiento(): void
     {
-        $this->configureHubSpot();
-        Http::fake([self::HUBSPOT_URL => Http::response(['inlineMessage' => 'Gracias'])]);
+        Http::fake();
 
         $response = $this->postJson('/api/leads/fenix', $this->payload());
 
-        $response->assertCreated()->assertJson(['segment' => 'taller', 'crm_status' => 'enviado']);
+        $response->assertCreated()->assertJson(['segment' => 'taller'])->assertJsonMissingPath('crm_status');
 
         $lead = Lead::first();
         $this->assertSame('ana@example.com', $lead->email);
         $this->assertSame('google', $lead->utm_source);
+        $this->assertSame('talleres-2026', $lead->utm_campaign);
+        $this->assertSame('https://tecdoc.pruebasfenix.com/talleres?utm_source=google', $lead->landing_page);
         $this->assertSame('contacto_comercial', $lead->consent->purpose);
         $this->assertSame("lead-{$lead->id}", $lead->consent->reference);
-        $this->assertNotNull($lead->crm_sent_at);
 
-        Http::assertSent(function (Request $request) use ($lead) {
-            $fields = collect($request['fields'])->pluck('value', 'name');
-
-            return $request->url() === self::HUBSPOT_URL
-                && $fields['email'] === 'ana@example.com'
-                && $fields['firstname'] === 'Ana Pérez'
-                && $fields['segmento'] === 'taller'
-                && $fields['utm_campaign'] === 'talleres-2026'
-                && $fields['pagina_de_entrada'] === 'https://tecdoc.pruebasfenix.com/talleres?utm_source=google'
-                && $fields['fecha_consentimiento'] === (string) $lead->consent->accepted_at->getTimestampMs()
-                && $request['context']['pageUri'] === 'https://tecdoc.pruebasfenix.com/contacto'
-                && ! isset($request['legalConsentOptions']);
-        });
-    }
-
-    public function test_envia_las_opciones_de_privacidad_si_el_formulario_las_usa(): void
-    {
-        $this->configureHubSpot();
-        config(['clients.clients.fenix.hubspot.legal_consent' => true]);
-        Http::fake([self::HUBSPOT_URL => Http::response([])]);
-
-        $this->postJson('/api/leads/fenix', $this->payload())->assertCreated();
-
-        Http::assertSent(fn (Request $request) => $request['legalConsentOptions']['consent'] === [
-            'consentToProcess' => true,
-            'text' => 'Autorizo el tratamiento de mis datos',
-        ]);
+        // Sin consentimiento de publicidad el lead no sale a ningún servicio externo
+        Http::assertNothingSent();
     }
 
     public function test_no_se_envia_sin_consentimiento(): void
@@ -111,30 +75,6 @@ class LeadTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('website');
 
         $this->assertSame(0, Lead::count());
-    }
-
-    public function test_guarda_el_lead_aunque_hubspot_no_este_configurado(): void
-    {
-        Http::fake();
-
-        $this->postJson('/api/leads/fenix', $this->payload())
-            ->assertCreated()->assertJson(['crm_status' => 'pendiente']);
-
-        $this->assertSame(1, Lead::count());
-        Http::assertNothingSent();
-    }
-
-    public function test_registra_el_error_si_hubspot_rechaza_el_envio(): void
-    {
-        $this->configureHubSpot();
-        Http::fake([self::HUBSPOT_URL => Http::response([
-            'errors' => [['message' => 'Field not in form', 'errorType' => 'FIELD_NOT_IN_FORM_DEFINITION']],
-        ], 400)]);
-
-        $this->postJson('/api/leads/fenix', $this->payload())
-            ->assertCreated()->assertJson(['crm_status' => 'error']);
-
-        $this->assertStringContainsString('FIELD_NOT_IN_FORM_DEFINITION', Lead::first()->crm_error);
     }
 
     public function test_devuelve_los_datos_cifrados_para_las_conversiones_mejoradas(): void
@@ -225,11 +165,8 @@ class LeadTest extends TestCase
         $this->assertSame(1, Lead::count());
     }
 
-    public function test_guarda_los_repuestos_del_carrito_y_los_envia_a_hubspot(): void
+    public function test_guarda_los_repuestos_del_carrito(): void
     {
-        $this->configureHubSpot();
-        Http::fake([self::HUBSPOT_URL => Http::response([])]);
-
         $this->postJson('/api/leads/fenix', $this->payload(['items' => [
             ['ref' => 'FT10363', 'name' => 'Alternador', 'brand' => 'FAST', 'quantity' => 2],
             ['ref' => 'FT00004', 'quantity' => 1],
@@ -239,24 +176,13 @@ class LeadTest extends TestCase
             ['ref' => 'FT10363', 'name' => 'Alternador', 'brand' => 'FAST', 'quantity' => 2],
             ['ref' => 'FT00004', 'name' => null, 'brand' => null, 'quantity' => 1],
         ], Lead::first()->items);
-
-        Http::assertSent(function (Request $request) {
-            $fields = collect($request['fields'])->pluck('value', 'name');
-
-            return $fields['productos_solicitados'] === '2 x Alternador FT10363 (FAST)
-1 x FT00004';
-        });
     }
 
-    public function test_sin_carrito_no_envia_productos(): void
+    public function test_sin_carrito_no_guarda_repuestos(): void
     {
-        $this->configureHubSpot();
-        Http::fake([self::HUBSPOT_URL => Http::response([])]);
-
         $this->postJson('/api/leads/fenix', $this->payload())->assertCreated();
 
         $this->assertNull(Lead::first()->items);
-        Http::assertSent(fn (Request $request) => ! collect($request['fields'])->pluck('name')->contains('productos_solicitados'));
     }
 
     public function test_valida_los_repuestos_del_carrito(): void
@@ -287,17 +213,5 @@ class LeadTest extends TestCase
     public function test_cliente_inexistente(): void
     {
         $this->postJson('/api/leads/otro', $this->payload())->assertNotFound();
-    }
-
-    public function test_reenvia_los_leads_pendientes(): void
-    {
-        Http::fake([self::HUBSPOT_URL => Http::response([])]);
-        $this->postJson('/api/leads/fenix', $this->payload())->assertJson(['crm_status' => 'pendiente']);
-
-        $this->configureHubSpot();
-        $this->artisan('leads:reenviar')->assertSuccessful();
-
-        $this->assertSame('enviado', Lead::first()->crm_status);
-        Http::assertSentCount(1);
     }
 }

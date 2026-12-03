@@ -212,7 +212,6 @@ class QaCheck extends Command
             ['LGPD', 'Banner de cookies configurado (LGPD-01)', ($settings['consent']['provider'] ?? null) && ($settings['consent']['id'] ?? null)],
             ['Analítica', 'Contenedor de GTM configurado (ANA-01)', $settings['gtm_id'] ?? null],
             ['Analítica', 'ID de GA4 configurado (ANA-01)', $settings['analytics']['ga4_id'] ?? null],
-            ['CRM', 'Formulario de HubSpot configurado (CRM-01)', ($settings['hubspot']['portal_id'] ?? null) && ($settings['hubspot']['form_id'] ?? null)],
             ['Funcionalidad', 'Número de WhatsApp configurado (FUNC-01)', $settings['whatsapp'] ?? null],
             ['Funcionalidad', 'Datos de la empresa en el pie de página (FUNC-04)', $settings['footer']['company'] ?? null],
         ];

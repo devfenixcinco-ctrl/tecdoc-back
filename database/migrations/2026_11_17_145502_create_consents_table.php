@@ -19,7 +19,7 @@ return new class extends Migration
             // Versión de la política de privacidad vigente cuando se aceptó
             $table->string('policy_version', 20);
             $table->string('email')->nullable();
-            // Identificador del envío o lead al que se asocia (p. ej. el de HubSpot)
+            // Identificador del envío o lead al que se asocia (p. ej. lead-12)
             $table->string('reference', 100)->nullable();
             $table->string('ip', 45)->nullable();
             $table->string('user_agent')->nullable();

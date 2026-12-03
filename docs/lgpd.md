@@ -44,8 +44,8 @@ La versión definitiva la redacta y aprueba cada cliente como responsable del tr
 - Backend: `POST /api/consents/{cliente}` con `accepted`, `purpose`, `email` y `reference`. Guarda la
   fecha de aceptación (del servidor), la versión de la política de privacidad vigente, la IP y el
   navegador en la tabla `consents`. Devuelve `id`, `accepted_at` y `policy_version`.
-- El formulario de contacto llega en la Fase 5 (CRM-01): debe mostrar `ConsentCheckbox`, no enviarse sin
-  marcarla, llamar a `recordConsent()` y enviar a HubSpot la fecha `accepted_at`.
+- El formulario de contacto (Fase 5, CRM-01) muestra `ConsentCheckbox`, no se envía sin marcarla y guarda el
+  lead asociado a su consentimiento, con la fecha `accepted_at`.
 
 ## Google Consent Mode v2 (LGPD-04)
 

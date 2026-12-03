@@ -44,7 +44,7 @@
 **Carrito de cotización.** TecDoc no trae precios ni inventario y el sitio no vende directamente (así lo dicen
 los términos y condiciones), así que el carrito es de cotización: el usuario agrega repuestos con su cantidad,
 los revisa en `/carrito`, marca cuáles quiere cotizar (todos o algunos) y envía la solicitud en
-`/carrito/solicitud` con el formulario de contacto. La solicitud llega a HubSpot con la lista de repuestos
+`/carrito/solicitud` con el formulario de contacto. La solicitud queda guardada con la lista de repuestos
 marcados (`docs/crm.md`); esos salen del carrito y los no marcados se quedan guardados. Los eventos siguen el comercio
 electrónico de GA4 **sin `value` ni `currency`**: `purchase` es el envío de la solicitud, con el mismo
 identificador del lead como `transaction_id`. Si un cliente agrega precios y pago, basta con sumar `value`,

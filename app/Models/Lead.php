@@ -24,15 +24,11 @@ class Lead extends Model
         'page_name',
         'items',
         'consent_id',
-        'crm_status',
-        'crm_error',
-        'crm_sent_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'crm_sent_at' => 'datetime',
             'items' => 'array',
         ];
     }
