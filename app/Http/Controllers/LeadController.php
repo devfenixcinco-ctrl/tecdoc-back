@@ -45,6 +45,12 @@ class LeadController extends Controller
             'landing_page' => ['nullable', 'string', 'max:500'],
             'page_uri' => ['nullable', 'string', 'max:500'],
             'page_name' => ['nullable', 'string', 'max:200'],
+            // Carrito de cotización: repuestos que el usuario quiere cotizar
+            'items' => ['nullable', 'array', 'max:50'],
+            'items.*.ref' => ['required', 'string', 'max:80'],
+            'items.*.name' => ['nullable', 'string', 'max:200'],
+            'items.*.brand' => ['nullable', 'string', 'max:100'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
             // Campo oculto contra bots: una persona nunca lo llena
             'website' => ['prohibited'],
             // Consentimiento de publicidad del banner y cookies del Pixel de Meta (ANA-02)
@@ -60,7 +66,14 @@ class LeadController extends Controller
                 return null;
             }
 
-            $lead = Lead::create(collect($data)->except(['accepted', 'consent_text', 'ad_consent', 'fbp', 'fbc'])->all() + [
+            $lead = Lead::create(collect($data)->except(['accepted', 'consent_text', 'ad_consent', 'fbp', 'fbc', 'items'])->all() + [
+                'items' => empty($data['items']) ? null : collect($data['items'])
+                    ->map(fn ($item) => [
+                        'ref' => $item['ref'],
+                        'name' => $item['name'] ?? null,
+                        'brand' => $item['brand'] ?? null,
+                        'quantity' => (int) $item['quantity'],
+                    ])->values()->all(),
                 'client' => $client,
                 'consent_id' => $consent->id,
             ]);

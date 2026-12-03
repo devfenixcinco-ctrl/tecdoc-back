@@ -25,8 +25,7 @@ class SeoResolver
         private ClientRegistry $clients,
         private LegalDocuments $legal,
         private AudiencePages $audiences,
-    ) {
-    }
+    ) {}
 
     public function resolve(string $path, string $client): PageMeta
     {
@@ -44,6 +43,8 @@ class SeoResolver
             count($s) === 1 && isset(AudiencePages::PAGES[$s[0]]) => $this->document($this->audiences->find($this->client, $s[0])),
             $s === ['contacto'] => $this->contact(),
             $s === ['gracias'] => $this->thanks(),
+            $s === ['carrito'] => $this->privatePage('cart'),
+            $s === ['carrito', 'solicitud'] => $this->privatePage('quote'),
             count($s) === 4 && $s[0] === 'catalogo' && $s[1] === 'model' => $this->models($s[2], $s[3]),
             count($s) === 5 && $s[0] === 'catalogo' && $s[1] === 'page' && $s[2] === 'results' => $this->search($s[3]),
             count($s) === 6 && $s[0] === 'catalogo' && $s[1] === 'page' && $s[2] === 'group' && $s[3] === 'results' => $this->search($s[5]),
@@ -199,6 +200,17 @@ class SeoResolver
         $description = $this->t('contact_description');
 
         return $this->page($title, $description, $this->h1($title).$this->p($description));
+    }
+
+    /**
+     * Páginas del carrito de cotización: dependen de lo que guardó cada visitante en su
+     * navegador, así que no tienen contenido para los buscadores.
+     */
+    private function privatePage(string $key): PageMeta
+    {
+        $title = $this->t("{$key}_title");
+
+        return $this->page($title, $this->t("{$key}_description"), $this->h1($title), robots: 'noindex, nofollow');
     }
 
     private function thanks(): PageMeta

@@ -22,6 +22,7 @@ class Lead extends Model
         'landing_page',
         'page_uri',
         'page_name',
+        'items',
         'consent_id',
         'crm_status',
         'crm_error',
@@ -32,6 +33,7 @@ class Lead extends Model
     {
         return [
             'crm_sent_at' => 'datetime',
+            'items' => 'array',
         ];
     }
 

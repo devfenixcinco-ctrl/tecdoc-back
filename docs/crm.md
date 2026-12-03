@@ -34,10 +34,13 @@ Protecciones: límite de 5 envíos por minuto por IP y un campo oculto contra ro
 | `utm_campaign` | Texto de una línea | |
 | `pagina_de_entrada` | Texto de una línea | |
 | `fecha_consentimiento` | Fecha y hora | |
+| `productos_solicitados` | Texto de varias líneas | Repuestos del carrito de cotización, uno por línea: `2 x Alternador FT10363 (FAST)` |
 
    Nombre, empresa, correo y teléfono son propiedades estándar (`firstname`, `company`, `email`, `phone`).
 3. Crear un formulario (**Marketing → Formularios**) que incluya todos esos campos (los de UTM, página de
-   entrada y fecha pueden ir ocultos).
+   entrada, fecha y productos solicitados pueden ir ocultos). Si el formulario no tiene
+   `productos_solicitados`, HubSpot rechaza las solicitudes del carrito; el nombre interno se puede cambiar con
+   `FENIX_HUBSPOT_FIELD_PRODUCTS`.
 4. Copiar el **Portal ID** (número de la cuenta) y el **Form ID** (GUID del formulario, aparece en la URL o en
    "Compartir/Insertar").
 5. En el `.env`:
@@ -82,6 +85,19 @@ con título, descripción y contenido para buscadores.
 Muestra razón social, NIT, dirección, teléfono (`tel:`), correo (`mailto:`), redes sociales, enlace a
 Contacto y a las políticas, en todas las páginas. Los datos salen de las variables `FENIX_FOOTER_*`; lo que
 no esté configurado no se muestra.
+
+## Carrito de cotización
+
+En la página de producto el usuario elige la cantidad y pulsa **Agregar al carrito**; el ícono del encabezado
+muestra cuántas unidades lleva. En `/carrito` ajusta cantidades o quita repuestos, y en `/carrito/solicitud`
+envía el mismo formulario de contacto con la lista de repuestos. No hay precios ni pago: un asesor responde con
+disponibilidad, precio y tiempo de entrega.
+
+- El backend guarda los repuestos en el lead (`items`: referencia, nombre, marca y cantidad; hasta 50) y los
+  envía a HubSpot en `productos_solicitados`, uno por línea.
+- La API de Conversiones de Meta recibe los repuestos como `contents` del `Lead`.
+- Tras el envío el carrito se vacía y `/gracias` mide `generate_lead` y `purchase` (`docs/analitica.md`).
+- Las páginas del carrito no se indexan (`noindex, nofollow`).
 
 ## WhatsApp flotante (FUNC-01)
 

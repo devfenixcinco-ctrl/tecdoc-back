@@ -88,7 +88,14 @@ class MetaConversions
             'action_source' => 'website',
             'event_source_url' => $lead->page_uri,
             'user_data' => $userData,
-            'custom_data' => ['content_category' => $lead->segment],
+            'custom_data' => array_filter([
+                'content_category' => $lead->segment,
+                // Repuestos del carrito de cotización
+                'content_type' => empty($lead->items) ? null : 'product',
+                'contents' => empty($lead->items) ? null : collect($lead->items)
+                    ->map(fn ($item) => ['id' => $item['ref'], 'quantity' => $item['quantity']])
+                    ->all(),
+            ]),
         ]);
     }
 }

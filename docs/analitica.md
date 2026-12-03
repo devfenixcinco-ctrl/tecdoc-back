@@ -27,6 +27,11 @@
 | `page_view` | Cada página vista | `page_location`, `page_title`, `page_referrer`, `page_type` (nombre de la ruta) |
 | `generate_lead` | Envío correcto del formulario (página `/gracias`, una vez por envío) | `segment`, `lead_id`, `event_id`; `user_data` si el usuario aceptó la publicidad (ver Google Ads) |
 | `view_item` | Página de producto | `ecommerce.items[]`: `item_id` (referencia), `item_name`, `item_brand` |
+| `add_to_cart` | Botón "Agregar al carrito" de la página de producto | `ecommerce.items[]` con `quantity` |
+| `remove_from_cart` | Quitar un repuesto en `/carrito` | `ecommerce.items[]` |
+| `view_cart` | Página `/carrito` con repuestos | `ecommerce.items[]` |
+| `begin_checkout` | Página `/carrito/solicitud` (formulario con los repuestos del carrito) | `ecommerce.items[]` |
+| `purchase` | Envío correcto de la solicitud del carrito (página `/gracias`, una vez por envío, junto a `generate_lead`) | `ecommerce.transaction_id` (`lead-{id}`), `ecommerce.items[]` |
 | `view_audience` | Páginas por público | `segment` |
 | `click_whatsapp` | Botón flotante de WhatsApp y botón "Cotizar por WhatsApp" de la página de producto | `page` |
 | `click_phone` | Teléfono del pie de página | `page` |
@@ -36,11 +41,17 @@
 
 `segment` vale `fabricante`, `distribuidor` o `taller`.
 
-**No aplican:** `add_to_cart`, `begin_checkout` y `purchase`. El sitio es un catálogo sin venta directa (así lo
-dicen los términos y condiciones): no hay carrito ni pago. En la página de producto, en lugar de "Comprar" y
-"Agregar", el repuesto se cotiza por WhatsApp (con el nombre, la referencia y la marca ya escritos, evento
-`click_whatsapp`) o por el formulario de contacto (evento `generate_lead`). Si un cliente agrega venta en
-línea, esos eventos se implementan con el mismo formato `ecommerce` de `view_item`.
+**Carrito de cotización.** TecDoc no trae precios ni inventario y el sitio no vende directamente (así lo dicen
+los términos y condiciones), así que el carrito es de cotización: el usuario agrega repuestos con su cantidad,
+los revisa en `/carrito` y envía la solicitud en `/carrito/solicitud` con el formulario de contacto. La solicitud
+llega a HubSpot con la lista de repuestos (`docs/crm.md`) y el carrito se vacía. Los eventos siguen el comercio
+electrónico de GA4 **sin `value` ni `currency`**: `purchase` es el envío de la solicitud, con el mismo
+identificador del lead como `transaction_id`. Si un cliente agrega precios y pago, basta con sumar `value`,
+`currency` y `price` a los mismos eventos.
+
+El carrito se guarda en el navegador (`localStorage`), así se conserva al volver al sitio. En la página de
+producto también se puede cotizar por WhatsApp, con el nombre, la referencia y la marca ya escritos
+(`click_whatsapp`).
 
 Los botones "Ver solicitudes de repuestos" abren la aplicación de solicitudes del cliente
 (`FENIX_APP_URL`) en otra pestaña. Si no está configurada, llevan al formulario de contacto y no envían
@@ -81,10 +92,12 @@ Contenido:
   mejoradas).
 - **GA4** (activas, solo se ejecutan si hay un ID que empieza por `G-`): etiqueta de Google con
   `send_page_view` en `false` y eventos `page_view`, `generate_lead`, `view_item` (con datos de comercio
-  electrónico) y una etiqueta para las interacciones (`click_whatsapp`, `click_phone`, `click_email`,
-  `app_access`, `view_audience`, `scroll`).
+  electrónico), una etiqueta para las interacciones (`click_whatsapp`, `click_phone`, `click_email`,
+  `app_access`, `view_audience`, `scroll`) y `GA4 - carrito de cotización` (`add_to_cart`,
+  `remove_from_cart`, `view_cart`, `begin_checkout` y `purchase`, con datos de comercio electrónico).
 - **En pausa hasta tener los IDs**: Google Ads (vinculador de conversiones y conversión de lead),
-  Meta Pixel (`PageView` y `Lead`), LinkedIn Insight Tag y Clarity. Para activarlas: configurar el ID en el
+  Meta Pixel (`PageView`, `Lead` y `AddToCart` / `InitiateCheckout` del carrito, con referencias y
+  cantidades), LinkedIn Insight Tag y Clarity. Para activarlas: configurar el ID en el
   `.env`, abrir la etiqueta en GTM → menú ⋮ → **Reanudar**, y publicar.
 
 Si GTM rechaza el activador `Init - GA4 configurado`, se puede borrar y poner en la etiqueta
@@ -171,6 +184,9 @@ Crear el proyecto y copiar su ID (`clarity.ms/tag/<ID>`).
    - los clics de WhatsApp, teléfono, correo y "Ver solicitudes de repuestos" ejecutan
      `GA4 - interacciones`;
    - en un producto se ejecuta `GA4 - view_item` con los datos del producto;
+   - al agregar al carrito, abrir `/carrito`, quitar un repuesto, abrir `/carrito/solicitud` y enviar la
+     solicitud se ejecuta `GA4 - carrito de cotización` con `add_to_cart`, `view_cart`, `remove_from_cart`,
+     `begin_checkout` y `purchase`; en `/gracias` se ejecutan `generate_lead` y `purchase`, una sola vez;
    - al enviar el formulario, en `/gracias` se ejecuta `GA4 - generate_lead`, y al recargar no se repite;
    - con la publicidad aceptada, `Meta Pixel - Lead` lleva el `eventID` `lead-{id}`;
    - con la publicidad aceptada, `Google Ads - Conversión lead` muestra en **Variables** los datos de usuario

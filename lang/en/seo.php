@@ -26,4 +26,8 @@ return [
     'contact_description' => 'Write to us and a :site advisor will contact you about parts, catalog or business partnerships.',
     'thanks_title' => 'Thank you for contacting us',
     'thanks_description' => 'We received your details. A :site advisor will contact you soon.',
+    'cart_title' => 'Quote cart',
+    'cart_description' => 'Parts you added to get a quote from a :site advisor.',
+    'quote_title' => 'Request a quote',
+    'quote_description' => 'Send the parts in your cart and a :site advisor will confirm availability, price and delivery time.',
 ];

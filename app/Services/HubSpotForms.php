@@ -13,9 +13,7 @@ use Illuminate\Support\Facades\Log;
  */
 class HubSpotForms
 {
-    public function __construct(private ClientRegistry $clients)
-    {
-    }
+    public function __construct(private ClientRegistry $clients) {}
 
     public function isConfigured(string $client): bool
     {
@@ -70,6 +68,7 @@ class HubSpotForms
             'landing_page' => $lead->landing_page,
             // Propiedad de fecha y hora en HubSpot: milisegundos desde 1970
             'consent_date' => (string) $lead->consent->accepted_at->getTimestampMs(),
+            'products' => $this->products($lead),
         ];
 
         $fields = collect($values)
@@ -94,6 +93,25 @@ class HubSpotForms
         }
 
         return $payload;
+    }
+
+    /**
+     * Repuestos del carrito como texto, uno por línea: "2 x Alternador FT10363 (FAST)".
+     */
+    private function products(Lead $lead): ?string
+    {
+        if (empty($lead->items)) {
+            return null;
+        }
+
+        return collect($lead->items)
+            ->map(function (array $item) {
+                $text = trim(($item['name'] ?? '').' '.$item['ref']);
+                $brand = empty($item['brand']) ? '' : " ({$item['brand']})";
+
+                return "{$item['quantity']} x {$text}{$brand}";
+            })
+            ->join("\n");
     }
 
     private function fail(Lead $lead, string $error): Lead

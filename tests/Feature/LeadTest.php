@@ -225,6 +225,65 @@ class LeadTest extends TestCase
         $this->assertSame(1, Lead::count());
     }
 
+    public function test_guarda_los_repuestos_del_carrito_y_los_envia_a_hubspot(): void
+    {
+        $this->configureHubSpot();
+        Http::fake([self::HUBSPOT_URL => Http::response([])]);
+
+        $this->postJson('/api/leads/fenix', $this->payload(['items' => [
+            ['ref' => 'FT10363', 'name' => 'Alternador', 'brand' => 'FAST', 'quantity' => 2],
+            ['ref' => 'FT00004', 'quantity' => 1],
+        ]]))->assertCreated();
+
+        $this->assertSame([
+            ['ref' => 'FT10363', 'name' => 'Alternador', 'brand' => 'FAST', 'quantity' => 2],
+            ['ref' => 'FT00004', 'name' => null, 'brand' => null, 'quantity' => 1],
+        ], Lead::first()->items);
+
+        Http::assertSent(function (Request $request) {
+            $fields = collect($request['fields'])->pluck('value', 'name');
+
+            return $fields['productos_solicitados'] === '2 x Alternador FT10363 (FAST)
+1 x FT00004';
+        });
+    }
+
+    public function test_sin_carrito_no_envia_productos(): void
+    {
+        $this->configureHubSpot();
+        Http::fake([self::HUBSPOT_URL => Http::response([])]);
+
+        $this->postJson('/api/leads/fenix', $this->payload())->assertCreated();
+
+        $this->assertNull(Lead::first()->items);
+        Http::assertSent(fn (Request $request) => ! collect($request['fields'])->pluck('name')->contains('productos_solicitados'));
+    }
+
+    public function test_valida_los_repuestos_del_carrito(): void
+    {
+        $this->postJson('/api/leads/fenix', $this->payload(['items' => [['ref' => 'FT10363', 'quantity' => 0]]]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['items.0.quantity']);
+
+        $this->postJson('/api/leads/fenix', $this->payload(['items' => [['quantity' => 1]]]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['items.0.ref']);
+    }
+
+    public function test_envia_los_repuestos_del_carrito_a_meta(): void
+    {
+        $this->configureMeta();
+        Http::fake([self::META_URL => Http::response(['events_received' => 1])]);
+
+        $this->postJson('/api/leads/fenix', $this->payload([
+            'ad_consent' => true,
+            'items' => [['ref' => 'FT10363', 'quantity' => 2]],
+        ]))->assertCreated();
+
+        Http::assertSent(fn (Request $request) => $request['data'][0]['custom_data']['content_type'] === 'product'
+            && $request['data'][0]['custom_data']['contents'] === [['id' => 'FT10363', 'quantity' => 2]]);
+    }
+
     public function test_cliente_inexistente(): void
     {
         $this->postJson('/api/leads/otro', $this->payload())->assertNotFound();

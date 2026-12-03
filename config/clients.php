@@ -110,6 +110,8 @@ return [
                     'utm_campaign' => 'utm_campaign',
                     'landing_page' => env('FENIX_HUBSPOT_FIELD_LANDING') ?: 'pagina_de_entrada',
                     'consent_date' => env('FENIX_HUBSPOT_FIELD_CONSENT_DATE') ?: 'fecha_consentimiento',
+                    // Repuestos del carrito de cotización, uno por línea
+                    'products' => env('FENIX_HUBSPOT_FIELD_PRODUCTS') ?: 'productos_solicitados',
                 ],
             ],
 

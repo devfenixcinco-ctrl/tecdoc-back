@@ -80,4 +80,16 @@ class NotFoundTest extends TestCase
             ->assertSee('<title>Brazo oscilante FT00002 - FAST | Fenix</title>', false)
             ->assertSee('<meta property="og:type" content="product">', false);
     }
+
+    public function test_las_paginas_del_carrito_existen_y_no_se_indexan(): void
+    {
+        $this->get('/carrito')
+            ->assertOk()
+            ->assertSee('<title>Carrito de cotización | Fenix</title>', false)
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+
+        $this->get('/carrito/solicitud')
+            ->assertOk()
+            ->assertSee('<title>Solicitar cotización | Fenix</title>', false);
+    }
 }

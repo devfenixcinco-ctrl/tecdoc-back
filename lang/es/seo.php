@@ -26,4 +26,8 @@ return [
     'contact_description' => 'Escríbanos y un asesor de :site le contactará para ayudarle con repuestos, catálogo o alianzas comerciales.',
     'thanks_title' => 'Gracias por escribirnos',
     'thanks_description' => 'Recibimos sus datos. Un asesor de :site le contactará pronto.',
+    'cart_title' => 'Carrito de cotización',
+    'cart_description' => 'Repuestos que agregó para cotizar con un asesor de :site.',
+    'quote_title' => 'Solicitar cotización',
+    'quote_description' => 'Envíe los repuestos de su carrito y un asesor de :site le confirmará disponibilidad, precio y tiempo de entrega.',
 ];
