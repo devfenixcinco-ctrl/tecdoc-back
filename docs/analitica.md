@@ -30,7 +30,7 @@
 | `add_to_cart` | Botón "Agregar al carrito" de la página de producto | `ecommerce.items[]` con `quantity` |
 | `remove_from_cart` | Quitar un repuesto en `/carrito` | `ecommerce.items[]` |
 | `view_cart` | Página `/carrito` con repuestos | `ecommerce.items[]` |
-| `begin_checkout` | Página `/carrito/solicitud` (formulario con los repuestos del carrito) | `ecommerce.items[]` |
+| `begin_checkout` | Página `/carrito/solicitud` (formulario con los repuestos marcados del carrito) | `ecommerce.items[]` |
 | `purchase` | Envío correcto de la solicitud del carrito (página `/gracias`, una vez por envío, junto a `generate_lead`) | `ecommerce.transaction_id` (`lead-{id}`), `ecommerce.items[]` |
 | `view_audience` | Páginas por público | `segment` |
 | `click_whatsapp` | Botón flotante de WhatsApp y botón "Cotizar por WhatsApp" de la página de producto | `page` |
@@ -43,8 +43,9 @@
 
 **Carrito de cotización.** TecDoc no trae precios ni inventario y el sitio no vende directamente (así lo dicen
 los términos y condiciones), así que el carrito es de cotización: el usuario agrega repuestos con su cantidad,
-los revisa en `/carrito` y envía la solicitud en `/carrito/solicitud` con el formulario de contacto. La solicitud
-llega a HubSpot con la lista de repuestos (`docs/crm.md`) y el carrito se vacía. Los eventos siguen el comercio
+los revisa en `/carrito`, marca cuáles quiere cotizar (todos o algunos) y envía la solicitud en
+`/carrito/solicitud` con el formulario de contacto. La solicitud llega a HubSpot con la lista de repuestos
+marcados (`docs/crm.md`); esos salen del carrito y los no marcados se quedan guardados. Los eventos siguen el comercio
 electrónico de GA4 **sin `value` ni `currency`**: `purchase` es el envío de la solicitud, con el mismo
 identificador del lead como `transaction_id`. Si un cliente agrega precios y pago, basta con sumar `value`,
 `currency` y `price` a los mismos eventos.

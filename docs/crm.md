@@ -89,14 +89,15 @@ no esté configurado no se muestra.
 ## Carrito de cotización
 
 En la página de producto el usuario elige la cantidad y pulsa **Agregar al carrito**; el ícono del encabezado
-muestra cuántas unidades lleva. En `/carrito` ajusta cantidades o quita repuestos, y en `/carrito/solicitud`
-envía el mismo formulario de contacto con la lista de repuestos. No hay precios ni pago: un asesor responde con
+muestra cuántas unidades lleva; al tocarlo se abre un resumen con los repuestos. En `/carrito` ajusta
+cantidades, quita repuestos y marca cuáles quiere cotizar (todos o algunos), y en `/carrito/solicitud` envía el
+mismo formulario de contacto con la lista de repuestos marcados. No hay precios ni pago: un asesor responde con
 disponibilidad, precio y tiempo de entrega.
 
 - El backend guarda los repuestos en el lead (`items`: referencia, nombre, marca y cantidad; hasta 50) y los
   envía a HubSpot en `productos_solicitados`, uno por línea.
 - La API de Conversiones de Meta recibe los repuestos como `contents` del `Lead`.
-- Tras el envío el carrito se vacía y `/gracias` mide `generate_lead` y `purchase` (`docs/analitica.md`).
+- Tras el envío salen del carrito los repuestos cotizados (los no marcados se quedan) y `/gracias` mide `generate_lead` y `purchase` (`docs/analitica.md`).
 - Las páginas del carrito no se indexan (`noindex, nofollow`).
 
 ## WhatsApp flotante (FUNC-01)
