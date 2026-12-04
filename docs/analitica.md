@@ -113,9 +113,15 @@ Si GTM rechaza el activador `Init - GA4 configurado`, se puede borrar y poner en
    - En **Vistas de página → Configuración avanzada**, desactivar **Cambios de página basados en eventos
      del historial del navegador** (el sitio ya envía su `page_view`; si no se desactiva, se cuenta doble).
    - Desactivar **Desplazamientos** (el sitio envía su propio `scroll` al 75 %).
-3. **Administrar → Eventos**: marcar `generate_lead` como **evento clave** (conversión). Opcionales:
+3. En el flujo web → **Configurar ajustes de etiquetas** (la etiqueta de Google del flujo, que GA convierte
+   en un contenedor propio `GTM-...`) → etiqueta **Google Analytics G-...**:
+   - En **Opciones de configuración**, añadir el parámetro `send_page_view` = `false`.
+   - Desmarcar **Ignorar instancias duplicadas de configuración en la página**.
+   - Guardar y publicar. Sin este ajuste esa etiqueta envía su propio `page_view` (sin `page_type`) al
+     cargar cada página, además del que envía el sitio, y las vistas se cuentan doble.
+4. **Administrar → Eventos**: marcar `generate_lead` como **evento clave** (conversión). Opcionales:
    `click_whatsapp`, `click_phone`, `app_access`.
-4. **Administrar → Definiciones personalizadas**: crear dimensiones de evento `segment`, `page_type`,
+5. **Administrar → Definiciones personalizadas**: crear dimensiones de evento `segment`, `page_type`,
    `location` y `page` para verlas en los informes.
 
 ### Google Ads
