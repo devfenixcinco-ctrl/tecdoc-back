@@ -17,6 +17,8 @@
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
+# Logos de marcas copiados por php artisan marcas:optimizar-logos
+/public/logos/marcas
 /public/storage
 /storage/*.key
 /storage/pail

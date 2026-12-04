@@ -17,6 +17,7 @@ php -d extension=pdo_sqlite -d extension=sqlite3 vendor/phpunit/phpunit/phpunit
 | `tests/Feature/LeadTest.php` | Formulario: lead guardado con su consentimiento, validaciones y robots (CRM-01, LGPD-03); repuestos del carrito de cotización guardados y enviados a Meta; datos cifrados para las conversiones mejoradas (ANA-03); envío a la API de Conversiones de Meta solo con consentimiento de publicidad y token (ANA-02); ticket en el Helpdesk con los datos y los repuestos, solo con URL y clave, sin afectar el lead si falla. |
 | `tests/Unit/UserDataHasherTest.php` | Normalización del correo y del teléfono (E.164 con el indicativo del país) antes de cifrarlos para Google y Meta (ANA-02, ANA-03). |
 | `tests/Feature/SyncManufacturersTest.php` | La sincronización de marcas con TecDoc no es una ruta pública y el comando `fabricantes:sincronizar` guarda las marcas (SEC-03). |
+| `tests/Feature/OptimizeBrandLogosTest.php` | `marcas:optimizar-logos` copia los logos de las marcas en WebP de 460 px como máximo (sin agrandarlos) y los SVG sin scripts; la API de marcas devuelve la copia local y, si no la hay o el logo cambió, la dirección original (PERF-01). |
 | `tests/Feature/QaCheckTest.php` | El comando `qa:revisar` aprueba un despliegue correcto y detecta una clave expuesta. |
 
 ### Revisión de un despliegue
@@ -111,7 +112,8 @@ desarrollo. **Pruebas**: lo desplegado en `tecdoc.pruebasfenix.com` (hoy, la Fas
 1. Confirmar con TecAlliance que la clave anterior de TecDoc quedó revocada.
 2. Desplegar las fases 4 a 7, ejecutar `php artisan migrate --force` y `php artisan config:clear`, y servir el
    frontend a través de Laravel (activa SEO-01 y SEO-03). Si la base de datos es nueva, llenar las marcas con
-   `php artisan fabricantes:sincronizar` (sin ellas, el catálogo dice que no hay marcas).
+   `php artisan fabricantes:sincronizar` (sin ellas, el catálogo dice que no hay marcas) y después
+   `php artisan marcas:optimizar-logos` para servir los logos desde el propio servidor.
 3. Configurar los datos del cliente: WhatsApp, empresa, textos legales, IDs de analítica, URL de la
    aplicación; importar el contenedor de GTM.
 4. Ejecutar `php artisan qa:revisar` en el servidor hasta que no quede nada en "No cumple".
