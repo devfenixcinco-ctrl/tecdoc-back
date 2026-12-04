@@ -97,7 +97,8 @@ escritorio y celular):
 | Área | Cambio |
 |---|---|
 | CSS | El build quita las clases de utilidad de Vuetify que el sitio no usa (`vite-plugins/unused-utilities.js`): **472 KB → 247 KB** (42 KB comprimido) |
-| CLS producto | Las secciones de productos recomendados se muestran cuando la ficha terminó de cargar; el recuadro de la galería mientras carga mide como la galería en escritorio |
+| CLS producto | Las secciones de productos recomendados se muestran cuando la ficha terminó de cargar; el recuadro de carga mide lo mismo que la galería (en celular la foto tiene alto fijo de 300 px); mientras carga, la ficha ocupa al menos una pantalla |
+| CLS cabecera | Las banderas reservan su alto antes de cargar (`aspect-ratio: 1 / 1`): la cabecera ya no crece 4 px y no mueve la página |
 | Reseñas | La lista de ciudades solo lleva nombre y departamento: **150 KB → 46 KB** |
 | Logos de marcas | `php artisan marcas:optimizar-logos` los copia al servidor en WebP de 460 px como máximo (los SVG tal cual, sin scripts): 265 de 297 marcas, 3,9 MB en total, desde nuestro dominio y con caché de 30 días. Las demás usan el logo genérico o su dirección original |
 | Caché | `public/.htaccess`: imágenes de `/app/images` una semana, logos de marcas 30 días |
@@ -106,19 +107,16 @@ Resultado en móvil, `https://tecdoc.pruebasfenix.com`, mediana de 3 corridas:
 
 | Página | Score | FCP | LCP | TBT | CLS | Peso |
 |---|---|---|---|---|---|---|
-| Inicio | 30 → 33 | 6,8 → **3,0 s** | 14,9 → **12,9 s** | ver nota | 0,004 → 0,004 | 2,2 → **1,9 MB** |
-| Catálogo | 40 → 35 | 7,0 → **5,8 s** | 11,0 → **9,8 s** | ver nota | 0,000 → 0,000 | 2,5 → **1,4 MB** |
-| Producto | 15 → **36** | 6,9 → **2,7 s** | 10,5 → **9,3 s** | 856 → **413 ms** | 0,678 → **0,418** | 1,8 → **1,6 MB** |
+| Inicio | 30 → 32 | 6,8 → **3,0 s** | 14,9 → **13,0 s** | ver nota | 0,004 → **0,000** | 2,2 → **1,9 MB** |
+| Catálogo | 40 → **47** | 7,0 → **5,6 s** | 11,0 → **9,6 s** | 721 → 701 ms | 0,000 → 0,000 | 2,5 → **1,4 MB** |
+| Producto | 15 → **49** | 6,9 → **3,0 s** | 10,5 → **10,1 s** | 856 → **648 ms** | 0,678 → **0,003** | 1,8 → **1,6 MB** |
 
 Notas:
 
-- El TBT depende de la CPU del equipo que mide. En dos de las tres corridas nuevas el índice de rendimiento
-  de Chrome (`benchmarkIndex`) bajó a 850–1400 (equipo ocupado) frente a ~2500 en la línea base. Con corridas
-  de índice parecido (~2500–2900): inicio **1924 → 711 ms**, catálogo **721 → 236 ms**. Por la misma razón el
-  score de catálogo sale más bajo.
-- En producto desapareció el salto de las secciones recomendadas (0,424). Queda el de la información del
-  producto en celular (0,25): la foto principal toma el alto de la imagen (entre 196 y 291 px según la foto y
-  el ancho), que no se conoce antes de que llegue.
+- **CLS ≤ 0,1 se cumple en las tres páginas.**
+- El TBT depende de la CPU del equipo que mide y varía mucho entre corridas. En inicio salió entre 687 y
+  4463 ms con el mismo build; con la carga actual (todas las secciones del inicio se montan a la vez) no se
+  puede afirmar una mejora. Montar las secciones de abajo al acercarse a ellas lo reduciría.
 - El LCP en móvil sigue lejos de 2,5 s: lo que más pesa es la ejecución del JavaScript y el cálculo de estilos
   antes de pintar el contenido, que llega de TecDoc. Bajarlo de verdad requiere servir el HTML con contenido
   desde el servidor.
