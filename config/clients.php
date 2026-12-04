@@ -12,7 +12,7 @@ return [
     | una entrada con sus variables; no hay que modificar la integración con
     | TecDoc.
     |
-    | Todo lo que está dentro de "tecdoc" y "meta_capi" es secreto y nunca se
+    | Todo lo que está dentro de "tecdoc", "meta_capi" y "helpdesk" es secreto y nunca se
     | envía al navegador. El resto se expone en GET /api/config/{client}.
     |
     */
@@ -56,6 +56,14 @@ return [
                 // Código de "Probar eventos" del Administrador de eventos (solo en pruebas)
                 'test_event_code' => env('FENIX_META_TEST_EVENT_CODE'),
                 'graph_version' => env('META_GRAPH_VERSION') ?: 'v24.0',
+            ],
+
+            // Helpdesk (CRM-01): cada envío de los formularios crea un ticket. La URL es la
+            // del endpoint completo (https://dominio/api/external/ticket). La API key es
+            // secreta y nunca se envía al navegador. Sin alguna de las dos no se envía.
+            'helpdesk' => [
+                'url' => env('FENIX_HELPDESK_URL'),
+                'api_key' => env('FENIX_HELPDESK_API_KEY'),
             ],
             'whatsapp' => env('FENIX_WHATSAPP'),
 

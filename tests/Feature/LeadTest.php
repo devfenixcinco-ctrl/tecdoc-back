@@ -214,4 +214,75 @@ class LeadTest extends TestCase
     {
         $this->postJson('/api/leads/otro', $this->payload())->assertNotFound();
     }
+
+    private const HELPDESK_URL = 'https://helpdesk.example.com/api/external/ticket';
+
+    private function configureHelpdesk(): void
+    {
+        // Los envíos diferidos se ejecutan en el momento para poder comprobarlos
+        $this->withoutDefer();
+        config([
+            'clients.clients.fenix.helpdesk.url' => self::HELPDESK_URL,
+            'clients.clients.fenix.helpdesk.api_key' => 'clave-helpdesk',
+        ]);
+    }
+
+    public function test_crea_un_ticket_en_el_helpdesk(): void
+    {
+        $this->configureHelpdesk();
+        Http::fake([self::HELPDESK_URL => Http::response(['status' => 201, 'message' => 'Ticket creado exitosamente.'], 201)]);
+
+        // Sin consentimiento de publicidad: el ticket se crea igual, Meta no recibe nada
+        $this->postJson('/api/leads/fenix', $this->payload())->assertCreated();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => $request->url() === self::HELPDESK_URL
+            && $request->method() === 'POST'
+            && $request->header('X-Api-Key') === ['clave-helpdesk']
+            && $request['name'] === 'Ana Pérez'
+            && $request['email'] === 'ana@example.com'
+            && $request['company'] === 'Taller Central'
+            && $request['role'] === 'Taller'
+            && $request['phone'] === '3001234567'
+            && str_contains($request['message'], '«Contacto»')
+            && str_contains($request['message'], 'https://tecdoc.pruebasfenix.com/contacto'));
+    }
+
+    public function test_el_ticket_lleva_los_repuestos_del_carrito(): void
+    {
+        $this->configureHelpdesk();
+        Http::fake([self::HELPDESK_URL => Http::response(['status' => 201], 201)]);
+
+        $this->postJson('/api/leads/fenix', $this->payload([
+            'segment' => 'distribuidor',
+            'items' => [
+                ['ref' => 'FT10363', 'name' => 'Filtro de aceite', 'brand' => 'FAST', 'quantity' => 2],
+                ['ref' => 'FT00004', 'quantity' => 1],
+            ],
+        ]))->assertCreated();
+
+        Http::assertSent(fn (Request $request) => $request['role'] === 'Distribuidor'
+            && str_contains($request['message'], "Repuestos a cotizar:\n- 2 x FT10363 (Filtro de aceite · FAST)\n- 1 x FT00004"));
+    }
+
+    public function test_sin_url_o_clave_no_crea_el_ticket(): void
+    {
+        $this->configureHelpdesk();
+        config(['clients.clients.fenix.helpdesk.api_key' => null]);
+        Http::fake();
+
+        $this->postJson('/api/leads/fenix', $this->payload())->assertCreated();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_un_error_del_helpdesk_no_afecta_el_lead(): void
+    {
+        $this->configureHelpdesk();
+        Http::fake([self::HELPDESK_URL => Http::response(['status' => 401, 'message' => 'API key incorrecta.'], 401)]);
+
+        $this->postJson('/api/leads/fenix', $this->payload())->assertCreated();
+
+        $this->assertSame(1, Lead::count());
+    }
 }

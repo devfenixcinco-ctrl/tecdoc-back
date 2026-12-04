@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Lead;
 use App\Services\ClientRegistry;
 use App\Services\ConsentRecorder;
+use App\Services\Helpdesk;
 use App\Services\MetaConversions;
 use App\Services\UserDataHasher;
 use Illuminate\Http\Request;
@@ -17,8 +18,9 @@ class LeadController extends Controller
 {
     /**
      * Formulario de contacto (CRM-01): registra el consentimiento (LGPD-03) y guarda el
-     * lead con los repuestos del carrito. Si el usuario aceptó la publicidad, el Lead
-     * también se envía a la API de Conversiones de Meta (ANA-02).
+     * lead con los repuestos del carrito. Cada envío crea un ticket en el Helpdesk, y si
+     * el usuario aceptó la publicidad, el Lead también se envía a la API de Conversiones
+     * de Meta (ANA-02).
      */
     public function store(
         Request $request,
@@ -27,6 +29,7 @@ class LeadController extends Controller
         ClientRegistry $clients,
         UserDataHasher $hasher,
         MetaConversions $meta,
+        Helpdesk $helpdesk,
     ) {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -82,6 +85,11 @@ class LeadController extends Controller
 
         if (! $lead) {
             return response()->json(['error' => 'Cliente no encontrado'], 404);
+        }
+
+        // El ticket se crea después de responder, para que el usuario no espere al Helpdesk
+        if ($helpdesk->isConfigured($client)) {
+            defer(fn () => $helpdesk->createTicket($lead));
         }
 
         // Se envía después de responder, para que el usuario no espere a Meta
