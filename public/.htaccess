@@ -34,4 +34,13 @@
     <If "%{REQUEST_URI} =~ m#^(/public)?/app/assets/#">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </If>
+    # Imágenes propias sin hash en el nombre (logo, imagen para redes): una semana
+    <ElseIf "%{REQUEST_URI} =~ m#^(/public)?/app/images/#">
+        Header set Cache-Control "public, max-age=604800"
+    </ElseIf>
+    # Logos de marcas copiados por marcas:optimizar-logos (PERF-01): la API los pide con
+    # ?v= según el logo de origen, así que se pueden guardar 30 días
+    <ElseIf "%{REQUEST_URI} =~ m#^(/public)?/logos/marcas/#">
+        Header set Cache-Control "public, max-age=2592000"
+    </ElseIf>
 </IfModule>
