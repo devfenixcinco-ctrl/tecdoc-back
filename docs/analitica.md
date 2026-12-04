@@ -117,6 +117,9 @@ Si GTM rechaza el activador `Init - GA4 configurado`, se puede borrar y poner en
    en un contenedor propio `GTM-...`) → etiqueta **Google Analytics G-...**:
    - En **Opciones de configuración**, añadir el parámetro `send_page_view` = `false`.
    - Desmarcar **Ignorar instancias duplicadas de configuración en la página**.
+   - Crear la variable de capa de datos `DLV - site_client` (nombre `site_client`) y añadir el parámetro
+     `site_client` = `{{DLV - site_client}}`: esta configuración se aplica después de la del contenedor del
+     sitio y la reemplaza, así que sin él los eventos no llevan el cliente.
    - Guardar y publicar. Sin este ajuste esa etiqueta envía su propio `page_view` (sin `page_type`) al
      cargar cada página, además del que envía el sitio, y las vistas se cuentan doble.
 4. **Administrar → Eventos**: marcar `generate_lead` como **evento clave** (conversión). Opcionales:
