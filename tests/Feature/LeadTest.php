@@ -21,6 +21,7 @@ class LeadTest extends TestCase
             'segment' => 'taller',
             'email' => 'ana@example.com',
             'phone' => '3001234567',
+            'message' => 'Necesito el filtro de aceite para un Chevrolet Spark 2015.',
             'accepted' => true,
             'utm_source' => 'google',
             'utm_medium' => 'cpc',
@@ -244,6 +245,7 @@ class LeadTest extends TestCase
             && $request['company'] === 'Taller Central'
             && $request['role'] === 'Taller'
             && $request['phone'] === '3001234567'
+            && str_starts_with($request['message'], "Necesito el filtro de aceite para un Chevrolet Spark 2015.\n\n---\n")
             && str_contains($request['message'], '«Contacto»')
             && str_contains($request['message'], 'https://tecdoc.pruebasfenix.com/contacto'));
     }
@@ -263,6 +265,39 @@ class LeadTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request['role'] === 'Distribuidor'
             && str_contains($request['message'], "Repuestos a cotizar:\n- 2 x FT10363 (Filtro de aceite · FAST)\n- 1 x FT00004"));
+    }
+
+    public function test_guarda_el_mensaje_y_lo_exige_sin_carrito(): void
+    {
+        $this->postJson('/api/leads/fenix', $this->payload())->assertCreated();
+        $this->assertSame('Necesito el filtro de aceite para un Chevrolet Spark 2015.', Lead::first()->message);
+
+        // Desde el contacto o las páginas por público el mensaje es obligatorio
+        $this->postJson('/api/leads/fenix', $this->payload(['message' => '']))
+            ->assertUnprocessable()->assertJsonValidationErrors('message');
+
+        $this->postJson('/api/leads/fenix', $this->payload(['message' => str_repeat('a', 2001)]))
+            ->assertUnprocessable()->assertJsonValidationErrors('message');
+
+        // En la solicitud del carrito es opcional: los repuestos dicen qué necesita
+        $this->postJson('/api/leads/fenix', $this->payload([
+            'message' => null,
+            'items' => [['ref' => 'FT10363', 'quantity' => 1]],
+        ]))->assertCreated();
+    }
+
+    public function test_el_ticket_del_carrito_sin_mensaje_lleva_solo_los_repuestos(): void
+    {
+        $this->configureHelpdesk();
+        Http::fake([self::HELPDESK_URL => Http::response(['status' => 201], 201)]);
+
+        $this->postJson('/api/leads/fenix', $this->payload([
+            'message' => null,
+            'items' => [['ref' => 'FT10363', 'quantity' => 1]],
+        ]))->assertCreated();
+
+        Http::assertSent(fn (Request $request) => str_starts_with($request['message'], 'Solicitud enviada desde el formulario')
+            && str_contains($request['message'], '- 1 x FT10363'));
     }
 
     public function test_sin_url_o_clave_no_crea_el_ticket(): void

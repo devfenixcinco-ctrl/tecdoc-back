@@ -37,6 +37,9 @@ class LeadController extends Controller
             'segment' => ['required', Rule::in(Lead::SEGMENTS)],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
+            // Petición del cliente: obligatoria, salvo en la solicitud del carrito, donde los
+            // repuestos ya dicen qué necesita
+            'message' => ['required_without:items', 'nullable', 'string', 'max:2000'],
             'accepted' => ['accepted'],
             'utm_source' => ['nullable', 'string', 'max:150'],
             'utm_medium' => ['nullable', 'string', 'max:150'],

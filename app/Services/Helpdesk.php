@@ -80,13 +80,21 @@ class Helpdesk
     }
 
     /**
-     * El formulario no tiene campo de mensaje: el ticket explica desde dónde llegó la
-     * solicitud y, si viene del carrito, qué repuestos hay que cotizar.
+     * Mensaje del ticket: primero la petición que escribió el cliente y después desde
+     * dónde llegó la solicitud y, si viene del carrito, qué repuestos hay que cotizar.
      */
     private function message(Lead $lead): string
     {
+        $lineas = [];
+
+        if (filled($lead->message)) {
+            $lineas[] = trim($lead->message);
+            $lineas[] = '';
+            $lineas[] = '---';
+        }
+
         $origen = $lead->page_name ?: 'Contacto';
-        $lineas = ["Solicitud enviada desde el formulario «{$origen}» del sitio web."];
+        $lineas[] = "Solicitud enviada desde el formulario «{$origen}» del sitio web.";
 
         if ($lead->page_uri) {
             $lineas[] = "Página: {$lead->page_uri}";

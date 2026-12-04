@@ -6,7 +6,8 @@ Flujo de un envío:
 
 1. El formulario (`/contacto`, las páginas por público o `/carrito/solicitud`) envía a
    `POST /api/leads/{cliente}`: nombre, empresa, segmento (fabricante, distribuidor o taller), correo,
-   teléfono, casilla de consentimiento y, ocultos, `utm_source`, `utm_medium`, `utm_campaign` y la página de
+   teléfono, mensaje (la petición del cliente, hasta 2000 caracteres; obligatorio salvo en la solicitud del
+   carrito), casilla de consentimiento y, ocultos, `utm_source`, `utm_medium`, `utm_campaign` y la página de
    entrada. Desde el carrito también van los repuestos a cotizar.
 2. El backend registra el consentimiento con fecha (tabla `consents`, LGPD-03) y guarda el lead
    (tabla `leads`) asociado a ese consentimiento.
@@ -26,7 +27,7 @@ header `X-Api-Key`. Lo envía el servidor, nunca el navegador.
 | --- | --- |
 | `name`, `email`, `company`, `phone` | Los mismos del formulario |
 | `role` ("Usted es") | Segmento: Fabricante, Distribuidor o Taller |
-| `message` | Formulario y página desde donde se envió y, si viene del carrito, los repuestos a cotizar (cantidad, referencia, nombre y marca) |
+| `message` | La petición que escribió el cliente y, debajo de una línea `---`, el formulario y la página desde donde se envió y, si viene del carrito, los repuestos a cotizar (cantidad, referencia, nombre y marca) |
 
 Configuración en el `.env` del servidor (después, `php artisan config:cache`):
 
