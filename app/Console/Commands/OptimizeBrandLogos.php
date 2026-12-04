@@ -43,6 +43,12 @@ class OptimizeBrandLogos extends Command
     /** Reintentos ante 429 o 503, esperando lo que indique Retry-After (máximo 30 s) */
     private const REINTENTOS = 4;
 
+    /**
+     * Imágenes más grandes no se procesan (se sigue usando la dirección original): GD
+     * necesita unos 4 bytes por píxel para abrirlas
+     */
+    private const PIXELES_MAXIMOS = 50_000_000;
+
     /** Logo genérico de las marcas sin logo propio: el front lo compara por su dirección */
     private const HOST_GENERICO = 'cdn.iconscout.com';
 
@@ -52,6 +58,12 @@ class OptimizeBrandLogos extends Command
 
     public function handle(): int
     {
+        // Algunos logos de Wikimedia miden miles de píxeles por lado y no caben en los
+        // 128 MB que PHP tiene por defecto en el servidor
+        if ($this->bytes(ini_get('memory_limit')) < 512 * 1024 * 1024) {
+            ini_set('memory_limit', '512M');
+        }
+
         $carpeta = public_path(self::CARPETA);
         File::ensureDirectoryExists($carpeta);
 
@@ -96,9 +108,12 @@ class OptimizeBrandLogos extends Command
                 unset($manifiesto[$marca->id]);
                 $resumen['fallidos']++;
             }
+
+            // Se guarda después de cada logo: si el proceso se corta, lo copiado no se pierde
+            $this->guardar($rutaManifiesto, $manifiesto);
         }
 
-        file_put_contents($rutaManifiesto, json_encode($manifiesto, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $this->guardar($rutaManifiesto, $manifiesto);
 
         $this->info(sprintf(
             'Logos copiados: %d, sin cambios: %d, omitidos (genérico o sin logo): %d, fallidos (se usa la dirección original): %d',
@@ -145,6 +160,13 @@ class OptimizeBrandLogos extends Command
             return "{$id}.svg";
         }
 
+        $medidas = @getimagesizefromstring($contenido);
+        if ($medidas && $medidas[0] * $medidas[1] > self::PIXELES_MAXIMOS) {
+            $this->warn("Marca {$id}: la imagen mide {$medidas[0]} x {$medidas[1]} px, demasiado grande para procesarla");
+
+            return null;
+        }
+
         $imagen = @imagecreatefromstring($contenido);
         if (! $imagen) {
             $this->warn("Marca {$id}: el archivo no es una imagen que se pueda leer ({$tipo})");
@@ -170,6 +192,28 @@ class OptimizeBrandLogos extends Command
         imagedestroy($destino);
 
         return $ok ? "{$id}.webp" : null;
+    }
+
+    private function guardar(string $ruta, array $manifiesto): void
+    {
+        file_put_contents($ruta, json_encode($manifiesto, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    }
+
+    /** "128M" → bytes; -1 (sin límite) cuenta como infinito */
+    private function bytes(string $valor): float
+    {
+        if ($valor === '-1') {
+            return INF;
+        }
+
+        $numero = (float) $valor;
+
+        return match (strtolower(substr(trim($valor), -1))) {
+            'g' => $numero * 1024 ** 3,
+            'm' => $numero * 1024 ** 2,
+            'k' => $numero * 1024,
+            default => $numero,
+        };
     }
 
     /** Quita scripts y atributos de eventos de un SVG de terceros antes de servirlo */
