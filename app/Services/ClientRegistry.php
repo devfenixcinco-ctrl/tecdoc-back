@@ -8,9 +8,9 @@ class ClientRegistry
 {
     /**
      * Partes de la configuración que nunca llegan al navegador: credenciales de
-     * TecDoc, token de la API de Conversiones de Meta y dominios.
+     * TecDoc, token de la API de Conversiones de Meta, Helpdesk y dominios.
      */
-    public const PRIVATE_KEYS = ['tecdoc', 'meta_capi', 'domains'];
+    public const PRIVATE_KEYS = ['tecdoc', 'meta_capi', 'helpdesk', 'domains'];
 
     public function has(string $client): bool
     {

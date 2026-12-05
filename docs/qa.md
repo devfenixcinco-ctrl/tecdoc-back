@@ -12,11 +12,12 @@ php -d extension=pdo_sqlite -d extension=sqlite3 vendor/phpunit/phpunit/phpunit
 
 | Archivo | Qué comprueba |
 |---|---|
-| `tests/Feature/SecurityTest.php` | La clave de TecDoc y el token de la API de Conversiones de Meta no aparecen en la configuración pública; la clave tampoco en el HTML; el proxy rechaza métodos no permitidos, tiene límite de solicitudes, usa la clave y el provider del servidor y no reenvía los errores de TecDoc (SEC-01 a SEC-03). |
+| `tests/Feature/SecurityTest.php` | La clave de TecDoc, el token de la API de Conversiones de Meta y la clave del Helpdesk no aparecen en la configuración pública; la clave tampoco en el HTML; el proxy rechaza métodos no permitidos, tiene límite de solicitudes, usa la clave y el provider del servidor y no reenvía los errores de TecDoc (SEC-01 a SEC-03). |
 | `tests/Feature/NotFoundTest.php` | Una ruta inexistente o un producto que no existe responde 404 con enlaces útiles; un producto existente responde con sus metadatos; las páginas del carrito responden y no se indexan (FUNC-05, SEO-03). |
-| `tests/Feature/LeadTest.php` | Formulario: lead guardado con su consentimiento, validaciones y robots (CRM-01, LGPD-03); repuestos del carrito de cotización guardados y enviados a Meta; datos cifrados para las conversiones mejoradas (ANA-03); envío a la API de Conversiones de Meta solo con consentimiento de publicidad y token (ANA-02). |
+| `tests/Feature/LeadTest.php` | Formulario: lead guardado con su consentimiento, validaciones y robots (CRM-01, LGPD-03); repuestos del carrito de cotización guardados y enviados a Meta; datos cifrados para las conversiones mejoradas (ANA-03); envío a la API de Conversiones de Meta solo con consentimiento de publicidad y token (ANA-02); ticket en el Helpdesk con los datos y los repuestos, solo con URL y clave, sin afectar el lead si falla. |
 | `tests/Unit/UserDataHasherTest.php` | Normalización del correo y del teléfono (E.164 con el indicativo del país) antes de cifrarlos para Google y Meta (ANA-02, ANA-03). |
 | `tests/Feature/SyncManufacturersTest.php` | La sincronización de marcas con TecDoc no es una ruta pública y el comando `fabricantes:sincronizar` guarda las marcas (SEC-03). |
+| `tests/Feature/OptimizeBrandLogosTest.php` | `marcas:optimizar-logos` copia los logos de las marcas en WebP de 460 px como máximo (sin agrandarlos) y los SVG sin scripts; la API de marcas devuelve la copia local y, si no la hay o el logo cambió, la dirección original (PERF-01). |
 | `tests/Feature/QaCheckTest.php` | El comando `qa:revisar` aprueba un despliegue correcto y detecta una clave expuesta. |
 
 ### Revisión de un despliegue
@@ -70,7 +71,7 @@ desarrollo. **Pruebas**: lo desplegado en `tecdoc.pruebasfenix.com` (hoy, la Fas
 | LGPD-03 | Casilla de consentimiento obligatoria y registrada con fecha. | `LeadTest` | Cumple | Pendiente: desplegar Fase 5 |
 | LGPD-04 | Consent Mode v2 refleja los estados antes y después de decidir. | Tag Assistant | Cumple | Cumple |
 | PERF-01 | Mejora medible en móvil y escritorio. | Lighthouse, `qa:revisar` (compresión y caché) | Cumple (medido en la Fase 4) | Pendiente: desplegar Fase 4 |
-| CRM-01 | Un envío guarda el lead con UTM, página de entrada y consentimiento. El CRM de destino está por definir (se quitó HubSpot). | `LeadTest`, base de datos | Cumple | Pendiente: definir el CRM |
+| CRM-01 | Un envío guarda el lead con UTM, página de entrada y consentimiento, y crea un ticket en el Helpdesk (se quitó HubSpot). | `LeadTest`, base de datos, Helpdesk | Cumple | Pendiente: URL de producción y API key del Helpdesk en el servidor |
 | FUNC-01 | WhatsApp con mensaje por página y evento de clic. | Navegador | Cumple (falta el número) | Pendiente |
 | FUNC-02 | Página de gracias y conversión medida una vez. | Navegador, DebugView | Cumple | Pendiente |
 | FUNC-03 | Ruta funcional y medible por público. | Navegador | Cumple (texto modelo) | Pendiente |
@@ -111,7 +112,8 @@ desarrollo. **Pruebas**: lo desplegado en `tecdoc.pruebasfenix.com` (hoy, la Fas
 1. Confirmar con TecAlliance que la clave anterior de TecDoc quedó revocada.
 2. Desplegar las fases 4 a 7, ejecutar `php artisan migrate --force` y `php artisan config:clear`, y servir el
    frontend a través de Laravel (activa SEO-01 y SEO-03). Si la base de datos es nueva, llenar las marcas con
-   `php artisan fabricantes:sincronizar` (sin ellas, el catálogo dice que no hay marcas).
+   `php artisan fabricantes:sincronizar` (sin ellas, el catálogo dice que no hay marcas) y después
+   `php artisan marcas:optimizar-logos` para servir los logos desde el propio servidor.
 3. Configurar los datos del cliente: WhatsApp, empresa, textos legales, IDs de analítica, URL de la
    aplicación; importar el contenedor de GTM.
 4. Ejecutar `php artisan qa:revisar` en el servidor hasta que no quede nada en "No cumple".

@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Las pruebas nunca crean tickets reales en el Helpdesk -->
+        <env name="FENIX_HELPDESK_URL" value="" force="true"/>
+        <env name="FENIX_HELPDESK_API_KEY" value="" force="true"/>
     </php>
 </phpunit>

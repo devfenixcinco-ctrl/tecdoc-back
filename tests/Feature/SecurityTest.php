@@ -55,6 +55,16 @@ class SecurityTest extends TestCase
             ->assertDontSee('token-meta-secreto');
     }
 
+    public function test_la_configuracion_publica_no_expone_la_clave_del_helpdesk(): void
+    {
+        config(['clients.clients.fenix.helpdesk.api_key' => 'clave-helpdesk-secreta']);
+
+        $this->getJson('/api/config/fenix')
+            ->assertOk()
+            ->assertJsonMissingPath('helpdesk')
+            ->assertDontSee('clave-helpdesk-secreta');
+    }
+
     public function test_el_html_del_sitio_no_expone_la_clave(): void
     {
         $this->get('/')->assertOk()->assertDontSee(self::KEY);

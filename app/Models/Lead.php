@@ -16,6 +16,7 @@ class Lead extends Model
         'segment',
         'email',
         'phone',
+        'message',
         'utm_source',
         'utm_medium',
         'utm_campaign',

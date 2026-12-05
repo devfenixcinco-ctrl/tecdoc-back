@@ -89,6 +89,56 @@ Notas:
 - INP: sin limitar la CPU, ninguna interacción probada (cambiar de pestaña, abrir y filtrar el selector de
   marcas) superó 16 ms.
 
+## Segunda iteración en el hosting (04/12/2026)
+
+Cambios, sin alterar el aspecto del sitio (comparación de estilos calculados, página por página, en
+escritorio y celular):
+
+| Área | Cambio |
+|---|---|
+| CSS | El build quita las clases de utilidad de Vuetify que el sitio no usa (`vite-plugins/unused-utilities.js`): **472 KB → 247 KB** (42 KB comprimido) |
+| CLS producto | Las secciones de productos recomendados se muestran cuando la ficha terminó de cargar; el recuadro de carga mide lo mismo que la galería (en celular la foto tiene alto fijo de 300 px); mientras carga, la ficha ocupa al menos una pantalla |
+| CLS cabecera | Las banderas reservan su alto antes de cargar (`aspect-ratio: 1 / 1`): la cabecera ya no crece 4 px y no mueve la página |
+| Reseñas | La lista de ciudades solo lleva nombre y departamento: **150 KB → 46 KB** |
+| Logos de marcas | `php artisan marcas:optimizar-logos` los copia al servidor en WebP de 460 px como máximo (los SVG tal cual, sin scripts): 265 de 297 marcas, 3,9 MB en total, desde nuestro dominio y con caché de 30 días. Las demás usan el logo genérico o su dirección original |
+| Caché | `public/.htaccess`: imágenes de `/app/images` una semana, logos de marcas 30 días |
+
+Resultado en móvil, `https://tecdoc.pruebasfenix.com`, mediana de 3 corridas:
+
+| Página | Score | FCP | LCP | TBT | CLS | Peso |
+|---|---|---|---|---|---|---|
+| Inicio | 30 → 32 | 6,8 → **3,0 s** | 14,9 → **13,0 s** | ver nota | 0,004 → **0,000** | 2,2 → **1,9 MB** |
+| Catálogo | 40 → **47** | 7,0 → **5,6 s** | 11,0 → **9,6 s** | 721 → 701 ms | 0,000 → 0,000 | 2,5 → **1,4 MB** |
+| Producto | 15 → **49** | 6,9 → **3,0 s** | 10,5 → **10,1 s** | 856 → **648 ms** | 0,678 → **0,003** | 1,8 → **1,6 MB** |
+
+Notas:
+
+- **CLS ≤ 0,1 se cumple en las tres páginas.**
+- El TBT depende de la CPU del equipo que mide y varía mucho entre corridas. En inicio salió entre 687 y
+  4463 ms con el mismo build; con la carga actual (todas las secciones del inicio se montan a la vez) no se
+  puede afirmar una mejora. Montar las secciones de abajo al acercarse a ellas lo reduciría.
+- El LCP en móvil sigue lejos de 2,5 s: lo que más pesa es la ejecución del JavaScript y el cálculo de estilos
+  antes de pintar el contenido, que llega de TecDoc. Bajarlo de verdad requiere servir el HTML con contenido
+  desde el servidor.
+
+### PageSpeed Insights (05/12/2026)
+
+Medición de Google (Lighthouse 13.6 en sus servidores, Moto G Power emulado con 4G lenta). Es la que verá
+un evaluador. Todavía no hay datos de usuarios reales (Chrome UX Report) por el poco tráfico del sitio.
+
+| Página | Perfil | Score | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|
+| Inicio | móvil | 73 | 2,5 s | 4,8 s | 160 ms | 0 |
+| Catálogo | móvil | 79 | 1,1 s | 4,7 s | 120 ms | 0 |
+| Producto | móvil | 81 | 1,1 s | 4,7 s | 80 ms | 0,004 |
+| Inicio | escritorio | 83 | 0,8 s | **1,5 s** | 160 ms | 0,033 |
+| Catálogo | escritorio | 78 | 0,3 s | **1,1 s** | 360 ms | 0 |
+| Producto | escritorio | 87 | 0,3 s | **1,3 s** | 190 ms | 0,001 |
+
+Las cifras locales de arriba son más altas porque Lighthouse ajusta la lentitud simulada a la CPU del equipo
+que mide, y el equipo local es más lento que los servidores de Google. En escritorio se cumplen LCP y CLS;
+en móvil se cumple CLS y el LCP (≈4,7 s) sigue por encima de 2,5 s.
+
 ## Pendiente para cumplir los objetivos en móvil
 
 El LCP en móvil sigue por encima de 2,5 s. Lo que más pesa ahora es la ejecución del JavaScript inicial
@@ -96,7 +146,6 @@ El LCP en móvil sigue por encima de 2,5 s. Lo que más pesa ahora es la ejecuci
 antes de pintar el contenido. Mejoras posibles para una siguiente iteración:
 
 - Servir el front detrás de Laravel (SEO-01) para que el HTML llegue con contenido y no dependa del JS.
-- Reducir los estilos de Vuetify a los componentes usados.
 - CDN para los assets y compresión Brotli si el hosting lo permite.
 
 ## Cómo repetir la medición en el hosting
