@@ -121,6 +121,24 @@ Notas:
   antes de pintar el contenido, que llega de TecDoc. Bajarlo de verdad requiere servir el HTML con contenido
   desde el servidor.
 
+### PageSpeed Insights (05/12/2026)
+
+Medición de Google (Lighthouse 13.6 en sus servidores, Moto G Power emulado con 4G lenta). Es la que verá
+un evaluador. Todavía no hay datos de usuarios reales (Chrome UX Report) por el poco tráfico del sitio.
+
+| Página | Perfil | Score | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|
+| Inicio | móvil | 73 | 2,5 s | 4,8 s | 160 ms | 0 |
+| Catálogo | móvil | 79 | 1,1 s | 4,7 s | 120 ms | 0 |
+| Producto | móvil | 81 | 1,1 s | 4,7 s | 80 ms | 0,004 |
+| Inicio | escritorio | 83 | 0,8 s | **1,5 s** | 160 ms | 0,033 |
+| Catálogo | escritorio | 78 | 0,3 s | **1,1 s** | 360 ms | 0 |
+| Producto | escritorio | 87 | 0,3 s | **1,3 s** | 190 ms | 0,001 |
+
+Las cifras locales de arriba son más altas porque Lighthouse ajusta la lentitud simulada a la CPU del equipo
+que mide, y el equipo local es más lento que los servidores de Google. En escritorio se cumplen LCP y CLS;
+en móvil se cumple CLS y el LCP (≈4,7 s) sigue por encima de 2,5 s.
+
 ## Pendiente para cumplir los objetivos en móvil
 
 El LCP en móvil sigue por encima de 2,5 s. Lo que más pesa ahora es la ejecución del JavaScript inicial
